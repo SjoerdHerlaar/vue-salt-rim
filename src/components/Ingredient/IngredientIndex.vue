@@ -13,6 +13,14 @@
                     </template>
                 </SaltRimDialog>
             </template>
+            <SaltRimDialog v-if="appState.canManageStock()" v-model="showAddBottleDialog">
+                <template #trigger>
+                    <button type="button" class="button button--outline" @click.prevent="showAddBottleDialog = true">{{ $t("stock.add-bottle") }}</button>
+                </template>
+                <template #dialog>
+                    <AddBottleForm @bottles-added="onBottlesAdded" @closed="showAddBottleDialog = false" />
+                </template>
+            </SaltRimDialog>
             <template v-if="appState.isAdmin() || appState.isGeneral()">
                 <RouterLink class="button button--dark" :to="{ name: 'ingredients.form' }">{{ $t("ingredient.add") }}</RouterLink>
             </template>
@@ -186,6 +194,7 @@ import type { components, operations } from "@/api/api";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter, type LocationQueryRaw } from "vue-router";
 import ShelfPhotoScan from "./ShelfPhotoScan.vue";
+import AddBottleForm from "../Stock/AddBottleForm.vue";
 import SaltRimSkeleton from "../SaltRimSkeleton.vue";
 
 type IngredientQuery = operations["listIngredients"]["parameters"]["query"];
@@ -200,6 +209,7 @@ const isLoading = ref(false);
 const showRefinements = ref(false);
 const showAddToMenuDialog = ref(false);
 const showShelfPhotoScanDialog = ref(false);
+const showAddBottleDialog = ref(false);
 const sortDir = ref("");
 const draftSortDir = ref("");
 const meta = ref<PaginationMeta | null>(null);
@@ -486,6 +496,11 @@ async function refreshIngredients() {
     } finally {
         isLoading.value = false;
     }
+}
+
+function onBottlesAdded() {
+    showAddBottleDialog.value = false;
+    refreshIngredients();
 }
 
 function updateRouterPath() {
