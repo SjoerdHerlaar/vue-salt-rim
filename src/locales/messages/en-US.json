@@ -899,5 +899,11 @@
         "current": "Current",
         "latest": "Latest"
     },
-    "facts": "Quick facts"
+    "facts": "Quick facts",
+    "stock": {
+        "title": "Stock",
+        "tracking-enabled": "Track bottle fill levels",
+        "tracking-enabled-description": "Keep track of how much is left of each ingredient in your bar",
+        "settings-updated": "Stock settings updated"
+    }
 }

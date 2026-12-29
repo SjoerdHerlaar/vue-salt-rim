@@ -15,6 +15,7 @@
             <RouterLink :to="{ name: 'settings.utensils' }">{{ t("utensils.title") }}</RouterLink>
             <RouterLink :to="{ name: 'settings.price-categories' }">{{ t("prices.price-categories") }}</RouterLink>
             <RouterLink :to="{ name: 'settings.cocktail-methods' }">{{ t("cocktail-methods.cocktail-methods") }}</RouterLink>
+            <RouterLink :to="{ name: 'settings.stock' }">{{ t("stock.title") }}</RouterLink>
         </template>
     </nav>
 </template>
