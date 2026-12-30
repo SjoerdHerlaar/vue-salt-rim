@@ -15,6 +15,13 @@
                     :label="$t('stock.tracking-enabled')"
                     :description="$t('stock.tracking-enabled-description')"
                 ></SaltRimCheckbox>
+                <SaltRimCheckbox
+                    v-if="isTrackingEnabled"
+                    id="keep-full-stock-history"
+                    v-model="keepsFullHistory"
+                    :label="$t('stock.keep-full-history')"
+                    :description="$t('stock.keep-full-history-description')"
+                ></SaltRimCheckbox>
             </div>
             <div class="form-actions">
                 <button class="button button--dark" type="submit" :disabled="isLoading">{{ $t("save") }}</button>
@@ -41,6 +48,7 @@ const toast = useSaltRimToast();
 const appState = new AppState();
 const isLoading = ref(false);
 const isTrackingEnabled = ref(false);
+const keepsFullHistory = ref(false);
 
 useTitle(t("stock.title"));
 
@@ -53,7 +61,9 @@ async function fetchBar() {
 async function fetchSettings() {
     isLoading.value = true;
     try {
-        isTrackingEnabled.value = (await fetchBar())?.settings?.stock_tracking_enabled ?? false;
+        const settings = (await fetchBar())?.settings;
+        isTrackingEnabled.value = settings?.stock_tracking_enabled ?? false;
+        keepsFullHistory.value = settings?.keep_full_stock_history ?? false;
     } catch (e: any) {
         toast.error(e.message);
     } finally {
@@ -64,7 +74,10 @@ async function fetchSettings() {
 async function submit() {
     isLoading.value = true;
     try {
-        await BarAssistantClient.updateBarStockSettings(appState.bar.id, { stock_tracking_enabled: isTrackingEnabled.value });
+        await BarAssistantClient.updateBarStockSettings(appState.bar.id, {
+            stock_tracking_enabled: isTrackingEnabled.value,
+            keep_full_stock_history: keepsFullHistory.value,
+        });
 
         // The rest of the app reads the bar from the app state
         const bar = await fetchBar();

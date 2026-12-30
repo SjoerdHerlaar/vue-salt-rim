@@ -904,6 +904,8 @@
         "title": "Stock",
         "tracking-enabled": "Track bottle fill levels",
         "tracking-enabled-description": "Keep track of how much is left of each ingredient in your bar",
+        "keep-full-history": "Keep the full history",
+        "keep-full-history-description": "Keep all stock changes instead of only the last 50. Turning this off removes the older ones at the next change.",
         "settings-updated": "Stock settings updated",
         "add-bottle": "Add bottle",
         "barcode": "Barcode",
@@ -927,6 +929,9 @@
         "not-subtracted": "Not subtracted: {names}",
         "do-not-subtract": "Don't subtract",
         "subtract": "Subtract from stock",
-        "cocktail-made": "Ingredients of \"{name}\" subtracted from stock"
+        "cocktail-made": "Ingredients of \"{name}\" subtracted from stock",
+        "undo": "Undo",
+        "cocktail-undone": "Stock used for \"{name}\" put back",
+        "undo-too-late": "The stock was changed after this, so it can't be undone anymore."
     }
 }

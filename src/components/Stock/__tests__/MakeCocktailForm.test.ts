@@ -60,7 +60,10 @@ async function submit(form: Form) {
     await flushPromises();
 }
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(BarAssistantClient.makeCocktail).mockResolvedValue({ data: { id: "change-1" } });
+});
 
 test("subtracts the scaled recipe from the bottles in stock", async () => {
     const form = await mountForm([line(GIN, 60, "ml", { amount_max: 80 }), line(LEMON, 30, "ml")], [row(GIN, 700, 250, 1)], 2);
@@ -74,7 +77,7 @@ test("subtracts the scaled recipe from the bottles in stock", async () => {
         scale: 2,
         ingredients: [{ recipe_ingredient_id: 1, ingredient_id: 1, bottle_size_ml: 700 }],
     });
-    expect(form.emitted("made")).toHaveLength(1);
+    expect(form.emitted("made")).toEqual([["change-1"]]);
 });
 
 test("offers every size, variant and substitute that is not empty", async () => {
