@@ -2471,7 +2471,7 @@ export interface paths {
         put?: never;
         /**
          * Make a cocktail
-         * @description Take the ingredients of a cocktail from the bar stock. Amounts come from the recipe, and a sealed bottle is opened when the open one runs out. Ingredients that are left out are not changed, and neither are amounts without a volume, like leaves. Not available to guests.
+         * @description Take the ingredients of a cocktail from the bar stock. Amounts come from the recipe, and a sealed bottle is opened when the open one runs out. When the given bottle size is not enough, the rest comes from other sizes of the same ingredient. Ingredients that are left out are not changed, and neither are amounts without a volume, like leaves. Not available to guests.
          */
         post: operations["makeCocktail"];
         delete?: never;
@@ -7064,6 +7064,8 @@ export interface operations {
                     on_shelf?: boolean;
                     /** @description Show only cocktails on the bar shelf */
                     bar_shelf?: boolean;
+                    /** @description Show only cocktails on the bar shelf with enough stock of every ingredient. Ingredients without stock tracking only have to be on the shelf. */
+                    enough_stock?: boolean;
                     /** @description Show only cocktails on the user's shelves. Comma separated list of user IDs */
                     user_shelves?: string;
                     /** @description Show only cocktails that can be made with the given ingredients. Used as on-the-fly custom shelf filter */
