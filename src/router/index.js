@@ -222,6 +222,12 @@ const router = createRouter({
                     meta: { requiresBar: true },
                 },
                 {
+                    path: "/settings/party-mode",
+                    name: "settings.party-mode",
+                    component: () => import("../views/SettingsPartyModeView.vue"),
+                    meta: { requiresBar: true },
+                },
+                {
                     path: "/settings/tokens",
                     name: "settings.tokens",
                     component: () => import("../views/SettingsAPIView.vue"),
