@@ -17,6 +17,7 @@ const appState = new AppState();
 const isLoading = ref(false);
 const isPinSet = ref(false);
 const guestsSeeOnlyAvailable = ref(false);
+const membersCanAddBottles = ref(false);
 // The server only keeps a hash, so the current PIN can't be shown
 const pin = ref("");
 
@@ -34,6 +35,7 @@ async function fetchSettings() {
         const settings = (await fetchBar())?.settings;
         isPinSet.value = settings?.party_mode_pin_set ?? false;
         guestsSeeOnlyAvailable.value = settings?.guests_see_only_available_cocktails ?? false;
+        membersCanAddBottles.value = settings?.members_can_add_bottles ?? false;
     } catch (e: any) {
         toast.error(e.message);
     } finally {
@@ -44,7 +46,10 @@ async function fetchSettings() {
 async function submit() {
     isLoading.value = true;
     try {
-        await BarAssistantClient.updatePartyModeSettings(appState.bar.id, { guests_see_only_available_cocktails: guestsSeeOnlyAvailable.value });
+        await BarAssistantClient.updatePartyModeSettings(appState.bar.id, {
+            guests_see_only_available_cocktails: guestsSeeOnlyAvailable.value,
+            members_can_add_bottles: membersCanAddBottles.value,
+        });
         // Left empty, the PIN stays the same
         if (pin.value) {
             await BarAssistantClient.updatePartyModePin(appState.bar.id, { pin: pin.value });
@@ -84,6 +89,12 @@ async function submit() {
                     v-model="guestsSeeOnlyAvailable"
                     :label="t('party-mode.guests-see-only-available')"
                     :description="t('party-mode.guests-see-only-available-description')"
+                ></SaltRimCheckbox>
+                <SaltRimCheckbox
+                    id="members-can-add-bottles"
+                    v-model="membersCanAddBottles"
+                    :label="t('party-mode.members-can-add-bottles')"
+                    :description="t('party-mode.members-can-add-bottles-description')"
                 ></SaltRimCheckbox>
                 <div class="form-group pin">
                     <label class="form-label" for="party-mode-pin">{{ isPinSet ? t("party-mode.new-pin") : t("party-mode.pin") }}</label>

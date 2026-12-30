@@ -28,7 +28,7 @@ vi.mock("@/composables/toast", () => ({ useSaltRimToast: () => toast }));
 vi.mock("@/components/Settings/SettingsNavigation.vue", () => ({ default: { template: "<nav />" } }));
 
 function barWith(isPinSet: boolean, onlyAvailable = false) {
-    return { data: { id: 7, settings: { party_mode_pin_set: isPinSet, guests_see_only_available_cocktails: onlyAvailable } } } as never;
+    return { data: { id: 7, settings: { party_mode_pin_set: isPinSet, guests_see_only_available_cocktails: onlyAvailable, members_can_add_bottles: true } } } as never;
 }
 
 async function mountPage() {
@@ -50,22 +50,23 @@ test("saves the PIN with its leading zero, and refreshes the bar in the app stat
     await flushPromises();
 
     expect(BarAssistantClient.updatePartyModePin).toHaveBeenCalledWith(7, { pin: "0123" });
-    expect(setBar).toHaveBeenCalledWith({ id: 7, settings: { party_mode_pin_set: true, guests_see_only_available_cocktails: false } });
+    expect(setBar).toHaveBeenCalledWith({ id: 7, settings: { party_mode_pin_set: true, guests_see_only_available_cocktails: false, members_can_add_bottles: true } });
     expect(toast.default).toHaveBeenCalledOnce();
     expect(wrapper.find<HTMLInputElement>("#party-mode-pin").element.value).toBe("");
     expect(wrapper.text()).toContain(enUS["party-mode"]["pin-set-hint"]);
 });
 
-test("saves the switch without changing the PIN", async () => {
+test("saves the switches without changing the PIN", async () => {
     vi.mocked(BarAssistantClient.getBar).mockResolvedValue(barWith(true, true));
     const wrapper = await mountPage();
     expect(wrapper.find<HTMLInputElement>("#guests-see-only-available").element.checked).toBe(true);
 
     await wrapper.find("#guests-see-only-available").setValue(false);
+    await wrapper.find("#members-can-add-bottles").setValue(false);
     await wrapper.find("form").trigger("submit");
     await flushPromises();
 
-    expect(BarAssistantClient.updatePartyModeSettings).toHaveBeenCalledWith(7, { guests_see_only_available_cocktails: false });
+    expect(BarAssistantClient.updatePartyModeSettings).toHaveBeenCalledWith(7, { guests_see_only_available_cocktails: false, members_can_add_bottles: false });
     expect(BarAssistantClient.updatePartyModePin).not.toHaveBeenCalled();
 });
 

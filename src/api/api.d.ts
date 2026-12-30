@@ -2471,7 +2471,7 @@ export interface paths {
         put?: never;
         /**
          * Add bottles
-         * @description Add bottles of one size to the bar stock. Also puts the ingredient on the bar inventory and links the barcode to it. Only available to the bar owner and admins.
+         * @description Add bottles of one size to the bar stock. Also puts the ingredient on the bar inventory and links the barcode to it. Only available to the bar owner and admins, and to general members when the bar allows it in the party mode settings.
          */
         post: operations["addBottles"];
         delete?: never;
@@ -2511,7 +2511,7 @@ export interface paths {
         put?: never;
         /**
          * Undo stock change
-         * @description Put the stock back to what it was before the last change. Only the last change can be undone. Members can undo a cocktail, other changes are only for the bar owner and admins. Not available to guests.
+         * @description Put the stock back to what it was before the last change. Only the last change can be undone. Members can undo a cocktail. Added bottles can be undone by everyone who can add them, other changes only by the bar owner and admins. Not available to guests.
          */
         post: operations["undoStockChange"];
         delete?: never;
@@ -4730,6 +4730,11 @@ export interface components {
              * @example false
              */
             guests_see_only_available_cocktails?: boolean;
+            /**
+             * @description Whether general members can add bottles. Change it with `PUT /bars/{id}/party-mode/settings`.
+             * @example false
+             */
+            members_can_add_bottles?: boolean;
         };
         CalculatorBlockRequest: {
             label: string;
@@ -12536,6 +12541,11 @@ export interface operations {
                      * @example true
                      */
                     guests_see_only_available_cocktails: boolean;
+                    /**
+                     * @description Let general members add bottles and undo that, so the touchscreen does not need an admin account
+                     * @example true
+                     */
+                    members_can_add_bottles: boolean;
                 };
             };
         };
@@ -14883,6 +14893,12 @@ export interface operations {
                      * @example 250
                      */
                     open_volume_ml?: number | null;
+                    /**
+                     * @description Add `open_volume_ml` to the open bottle that is already there, instead of replacing its level
+                     * @default false
+                     * @example true
+                     */
+                    keep_open_bottle?: boolean;
                     /**
                      * @description EAN-8, EAN-13 or UPC-A code
                      * @example 4006381333931
