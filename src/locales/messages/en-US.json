@@ -916,6 +916,10 @@
         "bottle-count": "Number of bottles",
         "open-volume": "Already open? What is left (ml)",
         "open-volume-hint": "Leave empty for full bottles. Otherwise one of the bottles is the open one, and this replaces the current level of the open bottle of this size.",
-        "bottles-added": "Stock of \"{name}\" updated"
+        "bottles-added": "Stock of \"{name}\" updated",
+        "bottle": "{size} bottle",
+        "open": "{volume} open",
+        "sealed": "{count} sealed",
+        "empty": "empty"
     }
 }

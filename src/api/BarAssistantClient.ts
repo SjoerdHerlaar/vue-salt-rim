@@ -342,6 +342,10 @@ export default class BarAssistantClient {
         return (await client.PUT("/bars/{id}/stock-settings", { params: { path: { id: id } }, body: data })).data;
     }
 
+    static async getBarStock(id: number) {
+        return (await client.GET("/bars/{id}/stock", { params: { path: { id: id } } })).data;
+    }
+
     static async getBarcodeProduct(id: number, barcode: string) {
         return (await client.GET("/bars/{id}/barcodes/{barcode}", { params: { path: { id: id, barcode: barcode } } })).data;
     }

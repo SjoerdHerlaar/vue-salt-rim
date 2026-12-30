@@ -87,6 +87,7 @@
             <div class="ingredient-details__column-sidebar">
                 <h3 class="page-subtitle" style="margin-top: 0">{{ $t("ingredient.status") }}</h3>
                 <div class="block-container block-container--inset shelf-actions">
+                    <StockBadge :stock="stockOf(ingredient.id)" />
                     <ToggleIngredientBarShelf
                         v-if="ingredient.in_bar_shelf !== undefined && appState.isAdmin()"
                         :ingredient="ingredient as Ingredient"
@@ -247,6 +248,8 @@ import SimilarIngredients from "./SimilarIngredients.vue";
 import IconCheck from "../Icons/IconCheck.vue";
 import IconIngredients from "../Icons/IconIngredients.vue";
 import AddBottleForm from "../Stock/AddBottleForm.vue";
+import StockBadge from "../Stock/StockBadge.vue";
+import { useBarStock } from "@/composables/bar/useBarStock";
 import { useIngredientBg } from "@/composables/ingredientBg";
 import type { components } from "@/api/api";
 import { useSaltRimToast } from "@/composables/toast";
@@ -287,6 +290,7 @@ const ingredient = ref<Partial<Ingredient>>({
 });
 const calculator = ref<Calculator>({} as Calculator);
 const { reviews, fetchReviews, isLoading: isLoadingReviews } = useIngredientReviews();
+const { refreshStock, stockOf } = useBarStock();
 const showReviewDialog = ref(false);
 const showAddBottleDialog = ref(false);
 const reviewToEdit = ref<IngredientReview | null>(null);
@@ -372,6 +376,7 @@ async function onRatingChanged() {
 
 function onBottlesAdded(ingredientId: number) {
     showAddBottleDialog.value = false;
+    refreshStock();
     // The barcode can belong to another ingredient than the one on this page
     if (ingredientId === ingredient.value.id) {
         ingredient.value.in_bar_shelf = true;
@@ -475,6 +480,16 @@ const backgroundColor = computed(() => {
 
     return useIngredientBg(hex);
 });
+
+// Removing an ingredient from the bar shelf also deletes its stock
+watch(
+    () => ingredient.value.in_bar_shelf,
+    (inBarShelf) => {
+        if (inBarShelf !== undefined) {
+            refreshStock();
+        }
+    },
+);
 
 watch(
     () => route.params.id,

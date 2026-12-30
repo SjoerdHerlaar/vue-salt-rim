@@ -7,6 +7,7 @@
                 {{ localIngredient.name }}
             </RouterLink>
         </div>
+        <StockBadge :stock="stock" />
         <div class="ingredient-grid-item__content">
             <p v-html="cleanDescription"></p>
             <template v-if="showBarShelf">
@@ -14,6 +15,7 @@
                     v-if="localIngredient.in_bar_shelf !== undefined"
                     :ingredient="localIngredient"
                     v-model="localIngredient.in_bar_shelf"
+                    @update:model-value="emit('barShelfChanged')"
                 ></ToggleIngredientBarShelf>
                 &middot;
             </template>
@@ -32,6 +34,8 @@ import IngredientImage from "./IngredientImage.vue";
 import removeMd from "remove-markdown";
 import ToggleIngredientShoppingCart from "@/components/ToggleIngredientShoppingCart.vue";
 import ToggleIngredientBarShelf from "@/components/ToggleIngredientBarShelf.vue";
+import StockBadge from "@/components/Stock/StockBadge.vue";
+import type { IngredientStock } from "@/composables/bar/useBarStock";
 import AppState from "@/AppState";
 import type { components } from "@/api/api";
 
@@ -39,7 +43,9 @@ type Ingredient = components["schemas"]["Ingredient"];
 
 const props = defineProps<{
     ingredient: Ingredient;
+    stock: IngredientStock[];
 }>();
+const emit = defineEmits<{ barShelfChanged: [] }>();
 
 const localIngredient = ref<Ingredient>(props.ingredient);
 
