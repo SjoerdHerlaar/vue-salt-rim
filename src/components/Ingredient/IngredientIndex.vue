@@ -153,7 +153,13 @@
                         </div>
                     </IngredientGridContainer>
                     <IngredientGridContainer v-if="ingredients.length > 0">
-                        <IngredientGridItem v-for="ingredient in ingredients" :key="ingredient.id" :ingredient="ingredient" />
+                        <IngredientGridItem
+                            v-for="ingredient in ingredients"
+                            :key="ingredient.id"
+                            :ingredient="ingredient"
+                            :stock="stockOf(ingredient.id)"
+                            @bar-shelf-changed="refreshStock"
+                        />
                     </IngredientGridContainer>
                     <EmptyState v-if="ingredients.length == 0 && !isLoading" style="margin-top: 1rem">
                         <template #icon>
@@ -195,6 +201,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter, type LocationQueryRaw } from "vue-router";
 import ShelfPhotoScan from "./ShelfPhotoScan.vue";
 import AddBottleForm from "../Stock/AddBottleForm.vue";
+import { useBarStock } from "@/composables/bar/useBarStock";
 import SaltRimSkeleton from "../SaltRimSkeleton.vue";
 
 type IngredientQuery = operations["listIngredients"]["parameters"]["query"];
@@ -210,6 +217,7 @@ const showRefinements = ref(false);
 const showAddToMenuDialog = ref(false);
 const showShelfPhotoScanDialog = ref(false);
 const showAddBottleDialog = ref(false);
+const { refreshStock, stockOf } = useBarStock();
 const sortDir = ref("");
 const draftSortDir = ref("");
 const meta = ref<PaginationMeta | null>(null);
@@ -501,6 +509,7 @@ async function refreshIngredients() {
 function onBottlesAdded() {
     showAddBottleDialog.value = false;
     refreshIngredients();
+    refreshStock();
 }
 
 function updateRouterPath() {
@@ -557,6 +566,7 @@ function init() {
     useTitle(t("ingredient.ingredients"));
 
     fetchRefinements();
+    refreshStock();
 }
 
 init();
