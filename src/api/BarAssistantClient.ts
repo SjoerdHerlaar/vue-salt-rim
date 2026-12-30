@@ -354,6 +354,10 @@ export default class BarAssistantClient {
         return (await client.POST("/bars/{id}/stock/bottles", { params: { path: { id: id } }, body: data })).data;
     }
 
+    static async makeCocktail(id: number, data: operations["makeCocktail"]["requestBody"]["content"]["application/json"]) {
+        return (await client.POST("/bars/{id}/stock/cocktails", { params: { path: { id: id } }, body: data })).data;
+    }
+
     static async saveBar(data: components["schemas"]["BarRequest"]) {
         const { response } = await client.POST("/bars", { body: data, parseAs: "stream" });
         console.log(response);

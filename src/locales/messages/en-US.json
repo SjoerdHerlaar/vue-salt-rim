@@ -920,6 +920,13 @@
         "bottle": "{size} bottle",
         "open": "{volume} open",
         "sealed": "{count} sealed",
-        "empty": "empty"
+        "empty": "empty",
+        "make-cocktail": "I made this",
+        "make-cocktail-hint": "The recipe amounts are subtracted from these bottles.",
+        "nothing-in-stock": "There is no stock of these ingredients, so there is nothing to subtract.",
+        "not-subtracted": "Not subtracted: {names}",
+        "do-not-subtract": "Don't subtract",
+        "subtract": "Subtract from stock",
+        "cocktail-made": "Ingredients of \"{name}\" subtracted from stock"
     }
 }
