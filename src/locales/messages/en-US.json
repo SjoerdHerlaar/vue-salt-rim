@@ -962,6 +962,15 @@
         "guests-see-only-available-description": "The public page of your bar only shows cocktails that can be made now: every ingredient is on the shelf, and there is enough left of the ones with a fill level. An open page updates itself every 5 minutes.",
         "members-can-add-bottles": "General members can add bottles",
         "members-can-add-bottles-description": "Use an account with the role General on the tablet, so nobody can reach the settings of your bar. This applies to every member with that role.",
-        "settings-updated": "Party mode settings updated"
+        "settings-updated": "Party mode settings updated",
+        "start": "Start party mode",
+        "start-hint": "Start party mode from the menu with your profile, at the top right.",
+        "leave": "Leave party mode",
+        "wrong-pin": "Wrong PIN",
+        "too-many-tries": "Too many tries. Wait a minute and try again.",
+        "main-menu": "Main menu",
+        "make-cocktail": "Make a cocktail",
+        "add-bottle": "Add a bottle",
+        "coming-soon": "This page isn't built yet."
     }
 }

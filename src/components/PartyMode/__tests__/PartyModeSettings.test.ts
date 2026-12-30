@@ -15,6 +15,7 @@ vi.mock("@/AppState", () => ({
     default: class {
         bar = { id: 7 };
         setBar = setBar;
+        canStartPartyMode = () => false;
     },
 }));
 vi.mock("@/api/BarAssistantClient", () => ({

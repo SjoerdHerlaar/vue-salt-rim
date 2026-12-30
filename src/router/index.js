@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from "vue-router";
 import qs from "qs";
 import AppState from "../AppState";
+import { getPartyModeRedirect } from "../composables/partyMode";
 
 const router = createRouter({
     history: createWebHistory(),
@@ -296,6 +297,28 @@ const router = createRouter({
             ],
         },
         {
+            path: "/party-mode",
+            component: () => import("../PartyModeLayout.vue"),
+            meta: { requiresBar: true, partyMode: true },
+            children: [
+                {
+                    path: "",
+                    name: "party-mode",
+                    component: () => import("../views/PartyModeMenuView.vue"),
+                },
+                {
+                    path: "cocktails",
+                    name: "party-mode.cocktails",
+                    component: () => import("../views/PartyModeComingSoonView.vue"),
+                },
+                {
+                    path: "add-bottle",
+                    name: "party-mode.add-bottle",
+                    component: () => import("../views/PartyModeComingSoonView.vue"),
+                },
+            ],
+        },
+        {
             path: "/public/:barId",
             component: () => import("../PublicLayout.vue"),
             meta: { requiresAuth: false },
@@ -344,6 +367,8 @@ router.beforeEach(async (to) => {
             query: { redirect: to.fullPath },
         };
     }
+
+    return getPartyModeRedirect(to, appState);
 });
 
 export default router;

@@ -145,6 +145,10 @@ class AppState {
         return Boolean(this.bar?.id) && !this.isGuest() && this.bar.settings?.stock_tracking_enabled === true;
     }
 
+    canStartPartyMode() {
+        return this.canMakeCocktails() && this.bar.settings?.party_mode_pin_set === true;
+    }
+
     isSubscribed() {
         if (!this.user) {
             return false;

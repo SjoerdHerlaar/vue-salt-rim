@@ -16,6 +16,7 @@ const toast = useSaltRimToast();
 const appState = new AppState();
 const isLoading = ref(false);
 const isPinSet = ref(false);
+const canStart = ref(false);
 const guestsSeeOnlyAvailable = ref(false);
 const membersCanAddBottles = ref(false);
 // The server only keeps a hash, so the current PIN can't be shown
@@ -36,6 +37,7 @@ async function fetchSettings() {
         isPinSet.value = settings?.party_mode_pin_set ?? false;
         guestsSeeOnlyAvailable.value = settings?.guests_see_only_available_cocktails ?? false;
         membersCanAddBottles.value = settings?.members_can_add_bottles ?? false;
+        canStart.value = appState.canStartPartyMode();
     } catch (e: any) {
         toast.error(e.message);
     } finally {
@@ -61,6 +63,7 @@ async function submit() {
         const bar = await fetchBar();
         if (bar) {
             appState.setBar(bar);
+            canStart.value = appState.canStartPartyMode();
             barBus.emit("barUpdated", bar);
         }
         toast.default(t("party-mode.settings-updated"));
@@ -82,8 +85,9 @@ async function submit() {
         </div>
         <form class="settings-page__content" @submit.prevent="submit">
             <OverlayLoader v-if="isLoading" />
-            <div class="block-container block-container--padded">
+            <div class="block-container block-container--padded party-mode-settings">
                 <p>{{ t("party-mode.description") }}</p>
+                <p v-if="canStart">{{ t("party-mode.start-hint") }}</p>
                 <SaltRimCheckbox
                     id="guests-see-only-available"
                     v-model="guestsSeeOnlyAvailable"
@@ -96,7 +100,7 @@ async function submit() {
                     :label="t('party-mode.members-can-add-bottles')"
                     :description="t('party-mode.members-can-add-bottles-description')"
                 ></SaltRimCheckbox>
-                <div class="form-group pin">
+                <div class="form-group">
                     <label class="form-label" for="party-mode-pin">{{ isPinSet ? t("party-mode.new-pin") : t("party-mode.pin") }}</label>
                     <input
                         id="party-mode-pin"
@@ -119,7 +123,9 @@ async function submit() {
 </template>
 
 <style scoped>
-.pin {
-    margin-top: var(--gap-size-3);
+.party-mode-settings {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-size-3);
 }
 </style>

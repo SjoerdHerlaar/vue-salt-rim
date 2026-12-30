@@ -350,6 +350,10 @@ export default class BarAssistantClient {
         return (await client.PUT("/bars/{id}/party-mode/pin", { params: { path: { id: id } }, body: data })).data;
     }
 
+    static async checkPartyModePin(id: number, data: operations["checkPartyModePin"]["requestBody"]["content"]["application/json"]) {
+        return (await client.POST("/bars/{id}/party-mode/check-pin", { params: { path: { id: id } }, body: data })).data;
+    }
+
     static async getBarStock(id: number) {
         return (await client.GET("/bars/{id}/stock", { params: { path: { id: id } } })).data;
     }
