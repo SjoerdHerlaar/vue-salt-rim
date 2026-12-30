@@ -2360,6 +2360,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bars/{id}/stock/cocktails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a cocktail
+         * @description Take the ingredients of a cocktail from the bar stock. Amounts come from the recipe, and a sealed bottle is opened when the open one runs out. Ingredients that are left out are not changed, and neither are amounts without a volume, like leaves. Not available to guests.
+         */
+        post: operations["makeCocktail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bars/{id}/stock-settings": {
         parameters: {
             query?: never;
@@ -14241,6 +14261,102 @@ export interface operations {
                      * @example 4006381333931
                      */
                     barcode?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description You are not authorized for this action. */
+            403: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["APIError"];
+                    };
+                };
+            };
+            /** @description Resource record not found. */
+            404: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["APIError"];
+                    };
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationError"];
+                };
+            };
+        };
+    };
+    makeCocktail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Database id of a resource */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example 1 */
+                    cocktail_id: number;
+                    /**
+                     * Format: float
+                     * @description Multiplies all amounts of the recipe
+                     * @default 1
+                     * @example 1
+                     */
+                    scale?: number;
+                    /** @description The bottle used for each ingredient of the recipe */
+                    ingredients: {
+                        /**
+                         * @description The ingredient as written in the recipe
+                         * @example 1
+                         */
+                        recipe_ingredient_id: number;
+                        /**
+                         * @description The ingredient that was used for it: the same one, a variant or a substitute
+                         * @example 2
+                         */
+                        ingredient_id: number;
+                        /**
+                         * Format: float
+                         * @example 700
+                         */
+                        bottle_size_ml: number;
+                    }[];
                 };
             };
         };

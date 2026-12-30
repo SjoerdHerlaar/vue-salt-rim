@@ -141,6 +141,10 @@ class AppState {
         return this.isAdmin() && this.bar.settings?.stock_tracking_enabled === true;
     }
 
+    canMakeCocktails() {
+        return Boolean(this.bar?.id) && !this.isGuest() && this.bar.settings?.stock_tracking_enabled === true;
+    }
+
     isSubscribed() {
         if (!this.user) {
             return false;
