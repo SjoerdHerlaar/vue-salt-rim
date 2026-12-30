@@ -2380,6 +2380,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bars/{id}/stock/changes/{changeId}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo stock change
+         * @description Put the stock back to what it was before the last change. Only the last change can be undone. Members can undo a cocktail, other changes are only for the bar owner and admins. Not available to guests.
+         */
+        post: operations["undoStockChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bars/{id}/stock-settings": {
         parameters: {
             query?: never;
@@ -4292,6 +4312,14 @@ export interface components {
             /** @description Bottle names read from the photo that match no bar ingredient and were not stocked */
             unmatched: string[];
         };
+        /** @description A change to the bar stock that can be undone as long as it is the last one */
+        StockChange: {
+            /**
+             * @description Empty when the stock stayed the same
+             * @example 01KDQ5V3B6Q8J4T2M9XW7ZC1RA
+             */
+            id: string | null;
+        };
         /** @description Subscription resource */
         Subscription: {
             type: string;
@@ -4530,6 +4558,11 @@ export interface components {
              * @example false
              */
             stock_tracking_enabled?: boolean;
+            /**
+             * @description Whether the bar keeps all stock changes instead of the last 50. Change it with `PUT /bars/{id}/stock-settings`.
+             * @example false
+             */
+            keep_full_stock_history?: boolean;
         };
         CalculatorBlockRequest: {
             label: string;
@@ -14266,11 +14299,19 @@ export interface operations {
         };
         responses: {
             /** @description Successful response */
-            204: {
+            200: {
                 headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StockChange"];
+                    };
+                };
             };
             /** @description You are not authorized for this action. */
             403: {
@@ -14362,11 +14403,19 @@ export interface operations {
         };
         responses: {
             /** @description Successful response */
-            204: {
+            200: {
                 headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["StockChange"];
+                    };
+                };
             };
             /** @description You are not authorized for this action. */
             403: {
@@ -14413,6 +14462,66 @@ export interface operations {
             };
         };
     };
+    undoStockChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Database id of a resource */
+                id: number;
+                /** @description Id of the last stock change */
+                changeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description You are not authorized for this action. */
+            403: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["APIError"];
+                    };
+                };
+            };
+            /** @description Resource record not found. */
+            404: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["APIError"];
+                    };
+                };
+            };
+            /** @description This is not the last change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     updateBarStockSettings: {
         parameters: {
             query?: never;
@@ -14431,6 +14540,11 @@ export interface operations {
                      * @example true
                      */
                     stock_tracking_enabled: boolean;
+                    /**
+                     * @description Keep all stock changes instead of the last 50. Leave out to keep the current value.
+                     * @example false
+                     */
+                    keep_full_stock_history?: boolean;
                 };
             };
         };

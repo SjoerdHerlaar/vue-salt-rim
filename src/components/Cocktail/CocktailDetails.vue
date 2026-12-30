@@ -36,7 +36,7 @@ import CocktailVarieties from "./CocktailVarieties.vue";
 import CocktailRecipeScaler from "./../Cocktail/CocktailRecipeScaler.vue";
 import CocktailDetailsFacts from "./CocktailDetailsFacts.vue";
 import SaltRimSkeleton from "@/components/SaltRimSkeleton.vue";
-import MakeCocktailForm from "@/components/Stock/MakeCocktailForm.vue";
+import MakeCocktailButton from "@/components/Stock/MakeCocktailButton.vue";
 
 type Cocktail = components["schemas"]["Cocktail"];
 type Bar = components["schemas"]["Bar"];
@@ -68,7 +68,6 @@ const manualCopyText = ref("");
 const targetVolumeToScaleTo = ref<null | number>(null);
 const targetVolumeDilution = ref(0);
 const showDownloadImageDialog = ref(false);
-const showMakeCocktailDialog = ref(false);
 const cocktail = ref({} as Cocktail);
 const userNotes = ref([] as Note[]);
 const { reviews, fetchReviews, isLoading: isLoadingReviews, updateReviewRating } = useReviews();
@@ -655,20 +654,7 @@ fetchShoppingList();
                             <span v-show="(cocktail?.calories ?? 0) > 0">&middot; {{ calculatedCalories.toFixed(0) }} kcal</span>
                             <span v-show="(cocktail?.alcohol_units ?? 0) > 0">&middot; {{ calculatedAlcUnits.toFixed(2) }} {{ alcoholUnitsLabel }}</span>
                         </div>
-                        <SaltRimDialog v-if="appState.canMakeCocktails()" v-model="showMakeCocktailDialog">
-                            <template #trigger>
-                                <button type="button" class="button button--dark" style="margin-top: 1rem" @click="showMakeCocktailDialog = true">{{ t("stock.make-cocktail") }}</button>
-                            </template>
-                            <template #dialog>
-                                <MakeCocktailForm
-                                    :cocktail="cocktail"
-                                    :scale-factor="ingredientScaleFactor"
-                                    :units="currentUnit"
-                                    @made="showMakeCocktailDialog = false"
-                                    @closed="showMakeCocktailDialog = false"
-                                />
-                            </template>
-                        </SaltRimDialog>
+                        <MakeCocktailButton v-if="appState.canMakeCocktails()" :key="cocktail.id" :cocktail="cocktail" :scale-factor="ingredientScaleFactor" :units="currentUnit" />
                     </div>
                 </UnitConverter>
                 <div class="block-container block-container--padded">

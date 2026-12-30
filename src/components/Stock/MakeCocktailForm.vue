@@ -20,7 +20,7 @@ interface Bottle {
 }
 
 const props = defineProps<{ cocktail: Cocktail; scaleFactor: number; units: string }>();
-const emit = defineEmits<{ made: []; closed: [] }>();
+const emit = defineEmits<{ made: [changeId: string | null]; closed: [] }>();
 
 const { t } = useI18n();
 const toast = useSaltRimToast();
@@ -78,9 +78,9 @@ async function load() {
 async function submit() {
     isLoading.value = true;
     try {
-        await BarAssistantClient.makeCocktail(appState.bar.id, { cocktail_id: props.cocktail.id, scale: props.scaleFactor, ingredients: used.value });
+        const change = await BarAssistantClient.makeCocktail(appState.bar.id, { cocktail_id: props.cocktail.id, scale: props.scaleFactor, ingredients: used.value });
         toast.default(t("stock.cocktail-made", { name: props.cocktail.name }));
-        emit("made");
+        emit("made", change?.data.id ?? null);
     } catch (e: any) {
         toast.error(e.message);
     } finally {

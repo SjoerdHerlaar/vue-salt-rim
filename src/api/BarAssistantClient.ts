@@ -338,7 +338,7 @@ export default class BarAssistantClient {
         return (await client.PUT("/bars/{id}", { params: { path: { id: id } }, body: data })).data;
     }
 
-    static async updateBarStockSettings(id: number, data: { stock_tracking_enabled: boolean }) {
+    static async updateBarStockSettings(id: number, data: operations["updateBarStockSettings"]["requestBody"]["content"]["application/json"]) {
         return (await client.PUT("/bars/{id}/stock-settings", { params: { path: { id: id } }, body: data })).data;
     }
 
@@ -352,6 +352,10 @@ export default class BarAssistantClient {
 
     static async addBottles(id: number, data: operations["addBottles"]["requestBody"]["content"]["application/json"]) {
         return (await client.POST("/bars/{id}/stock/bottles", { params: { path: { id: id } }, body: data })).data;
+    }
+
+    static async undoStockChange(id: number, changeId: string) {
+        return (await client.POST("/bars/{id}/stock/changes/{changeId}/undo", { params: { path: { id: id, changeId: changeId } } })).data;
     }
 
     static async makeCocktail(id: number, data: operations["makeCocktail"]["requestBody"]["content"]["application/json"]) {
