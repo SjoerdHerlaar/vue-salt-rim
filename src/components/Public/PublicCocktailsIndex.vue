@@ -20,8 +20,8 @@
                                 <option v-for="sort in availableSorts" :key="sort.value" :value="sort.value">{{ sort.label }}</option>
                             </select>
                         </div>
-                        <label class="form-label" for="year">{{ $t("public-bar.filters-global-label") }}:</label>
-                        <div class="form-group form-group--checkbox">
+                        <label v-if="!onlyAvailable" class="form-label" for="year">{{ $t("public-bar.filters-global-label") }}:</label>
+                        <div v-if="!onlyAvailable" class="form-group form-group--checkbox">
                             <label class="form-label" for="filter-bar-shelf">
                                 <input id="filter-bar-shelf" type="checkbox" v-model="activeFilters.filter.bar_shelf" />
                                 <div class="form-group-checkbox-content">
@@ -131,6 +131,7 @@ import SaltRimDialog from "../Dialog/SaltRimDialog.vue";
 import Pagination, { type PaginationMeta } from "./../Search/SearchPagination.vue";
 import { useI18n } from "vue-i18n";
 import OverlayLoader from "../OverlayLoader.vue";
+import { useDocumentVisibility, useIntervalFn } from "@vueuse/core";
 
 type Cocktail = components["schemas"]["PublicCocktailResource"];
 type PublicCocktailQuery = NonNullable<operations["listPublicBarCocktails"]["parameters"]["query"]>;
@@ -154,6 +155,8 @@ interface ActiveFilters {
     };
 }
 
+const REFRESH_MS = 5 * 60_000;
+
 const showFiltersDialog = ref(false);
 const cocktails = ref<Cocktail[]>([]);
 const queryTimer = ref<number | null>(null);
@@ -163,6 +166,10 @@ const paginationMeta = ref<PaginationMeta | null>(null);
 const router = useRouter();
 const { t } = useI18n();
 const isLoading = ref(false);
+// The bar leaves out cocktails that can't be made, so the shelf filter has no use and the list has to stay up to date
+const onlyAvailable = computed(() => meta.value?.only_available_cocktails === true);
+// What the current list shows. The active filters can already be ahead of it while the filter dialog is open.
+let shownQuery: PublicCocktailQuery | null = null;
 const availableSorts = computed(() => [
     { value: "name", label: t("public-bar.sort-name-asc") },
     { value: "-name", label: t("public-bar.sort-name-desc") },
@@ -249,19 +256,21 @@ const queryToState = () => {
     activeFilters.value.filter.total_ingredients = Number.isInteger(totalIngredients) && totalIngredients > 0 ? totalIngredients : defaults.filter.total_ingredients;
 };
 
-const fetchCocktails = async () => {
-    const query = {
-        ...stateToQuery(),
-    };
-
+const fetchCocktails = async (query: PublicCocktailQuery, isRefresh = false) => {
     try {
         if (!route.params.barId) {
             return;
         }
 
-        isLoading.value = true;
+        isLoading.value = !isRefresh;
+        shownQuery = query;
 
         const response = await BarAssistantClient.getPublicBarCocktails(route.params.barId.toString(), query);
+        // Another page or filter was chosen while this one was loading
+        if (shownQuery !== query) {
+            return;
+        }
+
         cocktails.value = response?.data || [];
         paginationMeta.value = {
             current_page: response?.meta?.current_page || 1,
@@ -270,10 +279,24 @@ const fetchCocktails = async () => {
             total: response?.meta?.total || 0,
         };
         meta.value = response?.meta || {};
+
+        // This page can be gone when cocktails ran out
+        if (isRefresh && paginationMeta.value.current_page > paginationMeta.value.last_page) {
+            const lastPage: PublicCocktailQuery = { ...query, page: paginationMeta.value.last_page };
+            router.push({ query: lastPage as LocationQueryRaw });
+        }
     } catch (error) {
         console.error("Error fetching cocktails:", error);
     } finally {
-        isLoading.value = false;
+        if (shownQuery === query) {
+            isLoading.value = false;
+        }
+    }
+};
+
+const refreshCocktails = () => {
+    if (onlyAvailable.value && shownQuery && !isLoading.value) {
+        fetchCocktails({ ...shownQuery }, true);
     }
 };
 
@@ -317,11 +340,23 @@ watch(
     () => {
         if (route.name === "public.cocktails.index") {
             queryToState();
-            fetchCocktails();
+            fetchCocktails(stateToQuery());
         }
     },
     { immediate: true },
 );
+
+// Phones stop timers in the background, so also refresh when someone comes back to the page
+const { pause, resume } = useIntervalFn(refreshCocktails, REFRESH_MS);
+const visibility = useDocumentVisibility();
+watch(visibility, () => {
+    if (visibility.value === "visible") {
+        refreshCocktails();
+        resume();
+    } else {
+        pause();
+    }
+});
 </script>
 
 <style scoped>

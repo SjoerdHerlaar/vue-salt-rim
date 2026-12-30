@@ -957,7 +957,9 @@
         "new-pin": "New PIN",
         "pin-format": "4 to 8 digits",
         "pin-not-set-hint": "No PIN yet. Choose 4 to 8 digits.",
-        "pin-set-hint": "A PIN is set. Forgot it? Choose a new one here, 4 to 8 digits.",
-        "pin-updated": "PIN saved"
+        "pin-set-hint": "A PIN is set. Leave empty to keep it. Forgot it? Choose a new one here, 4 to 8 digits.",
+        "guests-see-only-available": "Guests only see available cocktails",
+        "guests-see-only-available-description": "The public page of your bar only shows cocktails that can be made now: every ingredient is on the shelf, and there is enough left of the ones with a fill level. An open page updates itself every 5 minutes.",
+        "settings-updated": "Party mode settings updated"
     }
 }

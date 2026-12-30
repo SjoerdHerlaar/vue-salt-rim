@@ -1772,6 +1772,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bars/{id}/party-mode/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update party mode settings
+         * @description Update party mode settings of a bar. Only available to the bar owner and admins.
+         */
+        put: operations["updatePartyModeSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bars/{id}/party-mode/pin": {
         parameters: {
             query?: never;
@@ -4705,6 +4725,11 @@ export interface components {
              * @example false
              */
             party_mode_pin_set?: boolean;
+            /**
+             * @description Whether the public list leaves out cocktails that can not be made with the current stock. Change it with `PUT /bars/{id}/party-mode/settings`.
+             * @example false
+             */
+            guests_see_only_available_cocktails?: boolean;
         };
         CalculatorBlockRequest: {
             label: string;
@@ -12493,6 +12518,80 @@ export interface operations {
             };
         };
     };
+    updatePartyModeSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Database id of a resource */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description Leave cocktails that can not be made with the current stock out of the public list
+                     * @example true
+                     */
+                    guests_see_only_available_cocktails: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description You are not authorized for this action. */
+            403: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["APIError"];
+                    };
+                };
+            };
+            /** @description Resource record not found. */
+            404: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["APIError"];
+                    };
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationError"];
+                };
+            };
+        };
+    };
     updatePartyModePin: {
         parameters: {
             query?: never;
@@ -13318,6 +13417,8 @@ export interface operations {
                             to?: number;
                             /** @description The total number of items */
                             total?: number;
+                            /** @description Whether cocktails that can not be made with the current stock are left out */
+                            only_available_cocktails?: boolean;
                             filters?: {
                                 collections: {
                                     id?: number;

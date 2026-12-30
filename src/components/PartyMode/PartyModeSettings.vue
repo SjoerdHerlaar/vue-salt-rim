@@ -5,6 +5,7 @@ import AppState from "@/AppState";
 import BarAssistantClient from "@/api/BarAssistantClient";
 import OverlayLoader from "@/components/OverlayLoader.vue";
 import PageHeader from "@/components/PageHeader.vue";
+import SaltRimCheckbox from "@/components/SaltRimCheckbox.vue";
 import Navigation from "@/components/Settings/SettingsNavigation.vue";
 import { barBus } from "@/composables/eventBus";
 import { useTitle } from "@/composables/title";
@@ -15,6 +16,7 @@ const toast = useSaltRimToast();
 const appState = new AppState();
 const isLoading = ref(false);
 const isPinSet = ref(false);
+const guestsSeeOnlyAvailable = ref(false);
 // The server only keeps a hash, so the current PIN can't be shown
 const pin = ref("");
 
@@ -29,7 +31,9 @@ async function fetchBar() {
 async function fetchSettings() {
     isLoading.value = true;
     try {
-        isPinSet.value = (await fetchBar())?.settings.party_mode_pin_set ?? false;
+        const settings = (await fetchBar())?.settings;
+        isPinSet.value = settings?.party_mode_pin_set ?? false;
+        guestsSeeOnlyAvailable.value = settings?.guests_see_only_available_cocktails ?? false;
     } catch (e: any) {
         toast.error(e.message);
     } finally {
@@ -40,9 +44,13 @@ async function fetchSettings() {
 async function submit() {
     isLoading.value = true;
     try {
-        await BarAssistantClient.updatePartyModePin(appState.bar.id, { pin: pin.value });
-        isPinSet.value = true;
-        pin.value = "";
+        await BarAssistantClient.updatePartyModeSettings(appState.bar.id, { guests_see_only_available_cocktails: guestsSeeOnlyAvailable.value });
+        // Left empty, the PIN stays the same
+        if (pin.value) {
+            await BarAssistantClient.updatePartyModePin(appState.bar.id, { pin: pin.value });
+            isPinSet.value = true;
+            pin.value = "";
+        }
 
         // The rest of the app reads the bar from the app state
         const bar = await fetchBar();
@@ -50,7 +58,7 @@ async function submit() {
             appState.setBar(bar);
             barBus.emit("barUpdated", bar);
         }
-        toast.default(t("party-mode.pin-updated"));
+        toast.default(t("party-mode.settings-updated"));
     } catch (e: any) {
         toast.error(e.message);
     } finally {
@@ -71,8 +79,14 @@ async function submit() {
             <OverlayLoader v-if="isLoading" />
             <div class="block-container block-container--padded">
                 <p>{{ t("party-mode.description") }}</p>
+                <SaltRimCheckbox
+                    id="guests-see-only-available"
+                    v-model="guestsSeeOnlyAvailable"
+                    :label="t('party-mode.guests-see-only-available')"
+                    :description="t('party-mode.guests-see-only-available-description')"
+                ></SaltRimCheckbox>
                 <div class="form-group pin">
-                    <label class="form-label form-label--required" for="party-mode-pin">{{ isPinSet ? t("party-mode.new-pin") : t("party-mode.pin") }}</label>
+                    <label class="form-label" for="party-mode-pin">{{ isPinSet ? t("party-mode.new-pin") : t("party-mode.pin") }}</label>
                     <input
                         id="party-mode-pin"
                         v-model="pin"
@@ -82,7 +96,6 @@ async function submit() {
                         pattern="[0-9]{4,8}"
                         :title="t('party-mode.pin-format')"
                         autocomplete="off"
-                        required
                     />
                     <p class="form-input-hint" role="status">{{ isPinSet ? t("party-mode.pin-set-hint") : t("party-mode.pin-not-set-hint") }}</p>
                 </div>
