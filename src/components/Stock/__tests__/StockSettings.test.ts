@@ -32,7 +32,7 @@ function barWith(enabled: boolean, fullHistory = false) {
 
 async function mountPage() {
     const i18n = createI18n({ legacy: false, locale: "en-US", messages: { "en-US": enUS } });
-    const wrapper = mount(StockSettings, { global: { plugins: [i18n], stubs: { PageHeader: true, OverlayLoader: true } } });
+    const wrapper = mount(StockSettings, { global: { plugins: [i18n], stubs: { PageHeader: true, OverlayLoader: true, ScaleUnitSettings: true } } });
     await flushPromises();
     return wrapper;
 }
@@ -73,6 +73,17 @@ test("the full history can only be changed when stock is tracked", async () => {
 
     await wrapper.find("#stock-tracking-enabled").setValue(false);
     expect(wrapper.find("#keep-full-stock-history").exists()).toBe(false);
+});
+
+test("the scale unit is only shown after tracking is saved", async () => {
+    vi.mocked(BarAssistantClient.getBar).mockResolvedValue(barWith(false));
+    const wrapper = await mountPage();
+    await wrapper.find("#stock-tracking-enabled").setValue(true);
+    expect(wrapper.find("scale-unit-settings-stub").exists()).toBe(false);
+
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    expect(wrapper.find("scale-unit-settings-stub").exists()).toBe(true);
 });
 
 test("shows an error when saving fails", async () => {

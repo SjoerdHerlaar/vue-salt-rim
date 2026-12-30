@@ -354,6 +354,10 @@ export default class BarAssistantClient {
         return (await client.POST("/bars/{id}/stock/bottles", { params: { path: { id: id } }, body: data })).data;
     }
 
+    static async getScaleUnit(id: number) {
+        return (await client.GET("/bars/{id}/scale-unit", { params: { path: { id: id } } })).data;
+    }
+
     static async undoStockChange(id: number, changeId: string) {
         return (await client.POST("/bars/{id}/stock/changes/{changeId}/undo", { params: { path: { id: id, changeId: changeId } } })).data;
     }

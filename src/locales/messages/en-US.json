@@ -932,6 +932,19 @@
         "cocktail-made": "Ingredients of \"{name}\" subtracted from stock",
         "undo": "Undo",
         "cocktail-undone": "Stock used for \"{name}\" put back",
-        "undo-too-late": "The stock was changed after this, so it can't be undone anymore."
+        "undo-too-late": "The stock was changed after this, so it can't be undone anymore.",
+        "unit": "Scale unit",
+        "unit-online": "Online",
+        "unit-offline": "Offline",
+        "unit-last-seen": "last seen",
+        "unit-never-seen": "No scale unit has connected yet.",
+        "unit-create-token": "Create token",
+        "unit-config-hint": "Put these lines in config.py on the unit. The token is only shown once. You can revoke it under API Tokens.",
+        "unit-config-copied": "Settings copied",
+        "unit-localhost-hint": "The unit can't reach \"localhost\". Use the network address of the computer that runs Bar Assistant, like 192.168.1.10.",
+        "unit-test": "Test",
+        "unit-test-waiting": "Scan a bottle and place it on the scale...",
+        "unit-test-received": "It works: barcode {barcode}, {weight} g",
+        "unit-test-timeout": "Nothing received within a minute. Check that the unit is online and try again."
     }
 }
