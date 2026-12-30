@@ -949,5 +949,15 @@
         "unit-test-waiting": "Scan a bottle and place it on the scale...",
         "unit-test-received": "It works: barcode {barcode}, {weight} g",
         "unit-test-timeout": "Nothing received within a minute. Check that the unit is online and try again."
+    },
+    "party-mode": {
+        "title": "Party mode",
+        "description": "Party mode turns a tablet by the bar into a screen for guests. The PIN is needed to leave it, so guests can't reach the rest of the app.",
+        "pin": "PIN",
+        "new-pin": "New PIN",
+        "pin-format": "4 to 8 digits",
+        "pin-not-set-hint": "No PIN yet. Choose 4 to 8 digits.",
+        "pin-set-hint": "A PIN is set. Forgot it? Choose a new one here, 4 to 8 digits.",
+        "pin-updated": "PIN saved"
     }
 }
