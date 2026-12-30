@@ -137,6 +137,10 @@ class AppState {
         return this.bar && this.bar.id && this.bar.access.role_id == 4;
     }
 
+    canManageStock() {
+        return this.isAdmin() && this.bar.settings?.stock_tracking_enabled === true;
+    }
+
     isSubscribed() {
         if (!this.user) {
             return false;

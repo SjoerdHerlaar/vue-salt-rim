@@ -216,6 +216,12 @@ const router = createRouter({
                     meta: { requiresBar: true },
                 },
                 {
+                    path: "/settings/stock",
+                    name: "settings.stock",
+                    component: () => import("../views/SettingsStockView.vue"),
+                    meta: { requiresBar: true },
+                },
+                {
                     path: "/settings/tokens",
                     name: "settings.tokens",
                     component: () => import("../views/SettingsAPIView.vue"),

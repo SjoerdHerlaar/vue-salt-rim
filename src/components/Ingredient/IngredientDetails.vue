@@ -107,6 +107,17 @@
                             </a>
                         </template>
                     </ToggleIngredientBarShelf>
+                    <SaltRimDialog v-if="appState.canManageStock()" v-model="showAddBottleDialog">
+                        <template #trigger>
+                            <a href="#" class="block-container block-container--hover shelf-actions__action" @click.prevent="showAddBottleDialog = true">
+                                <IconIngredients></IconIngredients>
+                                <span>{{ $t("stock.add-bottle") }}</span>
+                            </a>
+                        </template>
+                        <template #dialog>
+                            <AddBottleForm :initial-ingredient="ingredient as Ingredient" @bottles-added="onBottlesAdded" @closed="showAddBottleDialog = false" />
+                        </template>
+                    </SaltRimDialog>
                     <ToggleIngredientShoppingCart v-if="ingredient.in_shopping_list !== undefined" :ingredient="ingredient as Ingredient" v-model="ingredient.in_shopping_list">
                         <template v-slot="{ isLoading, inList, toggle }">
                             <a href="#" class="block-container block-container--hover shelf-actions__action" @click.prevent="toggle">
@@ -234,6 +245,8 @@ import IconShoppingCart from "../Icons/IconShoppingCart.vue";
 import IngredientHierarchy from "./IngredientHierarchy.vue";
 import SimilarIngredients from "./SimilarIngredients.vue";
 import IconCheck from "../Icons/IconCheck.vue";
+import IconIngredients from "../Icons/IconIngredients.vue";
+import AddBottleForm from "../Stock/AddBottleForm.vue";
 import { useIngredientBg } from "@/composables/ingredientBg";
 import type { components } from "@/api/api";
 import { useSaltRimToast } from "@/composables/toast";
@@ -275,6 +288,7 @@ const ingredient = ref<Partial<Ingredient>>({
 const calculator = ref<Calculator>({} as Calculator);
 const { reviews, fetchReviews, isLoading: isLoadingReviews } = useIngredientReviews();
 const showReviewDialog = ref(false);
+const showAddBottleDialog = ref(false);
 const reviewToEdit = ref<IngredientReview | null>(null);
 const canReview = computed(() => Boolean(appState.bar?.access?.role_id));
 const currentUserReview = computed(() => reviews.value.find((review) => review.author.id === appState.user.id) ?? null);
@@ -354,6 +368,14 @@ async function refreshIngredientSummary() {
 
 async function onRatingChanged() {
     await refreshIngredientSummary();
+}
+
+function onBottlesAdded(ingredientId: number) {
+    showAddBottleDialog.value = false;
+    // The barcode can belong to another ingredient than the one on this page
+    if (ingredientId === ingredient.value.id) {
+        ingredient.value.in_bar_shelf = true;
+    }
 }
 
 function openWriteReview() {

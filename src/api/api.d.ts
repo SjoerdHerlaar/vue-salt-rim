@@ -416,6 +416,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bars/{id}/barcodes/{barcode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Look up a barcode
+         * @description Find the ingredient and bottle size that belong to a barcode. Returns 404 when the bar does not know the barcode or does not track stock.
+         */
+        get: operations["showBarcodeProduct"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/calculators": {
         parameters: {
             query?: never;
@@ -2300,6 +2320,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bars/{id}/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List bar stock
+         * @description How much is left of each ingredient in the bar inventory, with one item per bottle size. Ingredients without a known stock are left out. Returns 404 when the bar does not track stock.
+         */
+        get: operations["listBarStock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bars/{id}/stock/bottles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add bottles
+         * @description Add bottles of one size to the bar stock. Also puts the ingredient on the bar inventory and links the barcode to it. Only available to the bar owner and admins.
+         */
+        post: operations["addBottles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bars/{id}/stock-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update stock settings
+         * @description Update stock settings of a bar. Only available to the bar owner and admins.
+         */
+        put: operations["updateBarStockSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/billing/subscription": {
         parameters: {
             query?: never;
@@ -2676,6 +2756,21 @@ export interface components {
             total_collections: number;
             /** @example 1 */
             total_bar_members: number;
+        };
+        /** @description The ingredient and bottle size that belong to a barcode */
+        BarcodeProduct: {
+            /**
+             * @description A 12 digit UPC-A code is returned with a leading zero
+             * @example 4006381333931
+             */
+            barcode: string;
+            ingredient: components["schemas"]["IngredientBasic"];
+            /**
+             * Format: float
+             * @description Volume of one full bottle
+             * @example 700
+             */
+            bottle_size_ml: number;
         };
         /** @description Represents a calculator block with basic information */
         CalculatorBlock: {
@@ -3588,6 +3683,34 @@ export interface components {
              */
             updated_at: string | null;
         };
+        /** @description How much of an ingredient is left in one bottle size */
+        IngredientStock: {
+            /** @example 1 */
+            ingredient_id: number;
+            /**
+             * Format: float
+             * @description Volume of one full bottle
+             * @example 700
+             */
+            bottle_size_ml: number;
+            /**
+             * Format: float
+             * @description What is left in the open bottle
+             * @example 250
+             */
+            open_volume_ml: number;
+            /**
+             * @description Number of unopened spare bottles
+             * @example 1
+             */
+            sealed_count: number;
+            /**
+             * Format: float
+             * @description Open volume and all sealed bottles together
+             * @example 950
+             */
+            total_ml: number;
+        };
         /** @description Represents an ingredient tree with its children */
         IngredientTree: {
             ingredient: components["schemas"]["IngredientBasic"];
@@ -4382,6 +4505,11 @@ export interface components {
              * @enum {string}
              */
             standard_drink_region?: "us" | "uk";
+            /**
+             * @description Whether the bar tracks how much is left of each ingredient. Change it with `PUT /bars/{id}/stock-settings`.
+             * @example false
+             */
+            stock_tracking_enabled?: boolean;
         };
         CalculatorBlockRequest: {
             label: string;
@@ -6327,6 +6455,80 @@ export interface operations {
                     "application/json": {
                         data?: components["schemas"]["APIError"];
                     };
+                };
+            };
+        };
+    };
+    showBarcodeProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Database id of a resource */
+                id: number;
+                /** @description EAN-8, EAN-13 or UPC-A code */
+                barcode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BarcodeProduct"];
+                    };
+                };
+            };
+            /** @description You are not authorized for this action. */
+            403: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["APIError"];
+                    };
+                };
+            };
+            /** @description Resource record not found. */
+            404: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["APIError"];
+                    };
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationError"];
                 };
             };
         };
@@ -13939,6 +14141,232 @@ export interface operations {
                     "application/json": {
                         data?: components["schemas"]["APIError"];
                     };
+                };
+            };
+        };
+    };
+    listBarStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Database id of a resource */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["IngredientStock"][];
+                    };
+                };
+            };
+            /** @description You are not authorized for this action. */
+            403: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["APIError"];
+                    };
+                };
+            };
+            /** @description Resource record not found. */
+            404: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["APIError"];
+                    };
+                };
+            };
+        };
+    };
+    addBottles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Database id of a resource */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example 1 */
+                    ingredient_id: number;
+                    /**
+                     * Format: float
+                     * @description Volume of one full bottle
+                     * @example 700
+                     */
+                    bottle_size_ml: number;
+                    /**
+                     * @description Number of bottles, including the open one if `open_volume_ml` is given
+                     * @example 1
+                     */
+                    count: number;
+                    /**
+                     * Format: float
+                     * @description What is left in the open bottle. Replaces the current level. Leave out when all bottles are full.
+                     * @example 250
+                     */
+                    open_volume_ml?: number | null;
+                    /**
+                     * @description EAN-8, EAN-13 or UPC-A code
+                     * @example 4006381333931
+                     */
+                    barcode?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description You are not authorized for this action. */
+            403: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["APIError"];
+                    };
+                };
+            };
+            /** @description Resource record not found. */
+            404: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["APIError"];
+                    };
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationError"];
+                };
+            };
+        };
+    };
+    updateBarStockSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Database id of a resource */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description Track how much is left of each ingredient in the bar inventory
+                     * @example true
+                     */
+                    stock_tracking_enabled: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description You are not authorized for this action. */
+            403: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["APIError"];
+                    };
+                };
+            };
+            /** @description Resource record not found. */
+            404: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["APIError"];
+                    };
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationError"];
                 };
             };
         };

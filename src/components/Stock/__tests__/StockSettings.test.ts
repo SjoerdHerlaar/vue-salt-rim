@@ -1,0 +1,73 @@
+// @vitest-environment jsdom
+import { beforeEach, expect, test, vi } from "vitest";
+import { flushPromises, mount } from "@vue/test-utils";
+import { createI18n } from "vue-i18n";
+import BarAssistantClient from "@/api/BarAssistantClient";
+import enUS from "@/locales/messages/en-US.json";
+import StockSettings from "../StockSettings.vue";
+
+const { setBar, toast } = vi.hoisted(() => ({
+    setBar: vi.fn<(bar: unknown) => void>(),
+    toast: { default: vi.fn<(message: string) => void>(), error: vi.fn<(message: string) => void>() },
+}));
+
+vi.mock("@/AppState", () => ({
+    default: class {
+        bar = { id: 7 };
+        setBar = setBar;
+    },
+}));
+vi.mock("@/api/BarAssistantClient", () => ({
+    default: {
+        getBar: vi.fn<typeof BarAssistantClient.getBar>(),
+        updateBarStockSettings: vi.fn<typeof BarAssistantClient.updateBarStockSettings>(),
+    },
+}));
+vi.mock("@/composables/toast", () => ({ useSaltRimToast: () => toast }));
+vi.mock("@/components/Settings/SettingsNavigation.vue", () => ({ default: { template: "<nav />" } }));
+
+function barWith(enabled: boolean) {
+    return { data: { id: 7, settings: { stock_tracking_enabled: enabled } } } as never;
+}
+
+async function mountPage() {
+    const i18n = createI18n({ legacy: false, locale: "en-US", messages: { "en-US": enUS } });
+    const wrapper = mount(StockSettings, { global: { plugins: [i18n], stubs: { PageHeader: true, OverlayLoader: true } } });
+    await flushPromises();
+    return wrapper;
+}
+
+beforeEach(() => vi.clearAllMocks());
+
+test("shows the saved setting", async () => {
+    vi.mocked(BarAssistantClient.getBar).mockResolvedValue(barWith(true));
+
+    const wrapper = await mountPage();
+
+    expect(wrapper.find<HTMLInputElement>("#stock-tracking-enabled").element.checked).toBe(true);
+});
+
+test("saves the setting and refreshes the bar in the app state", async () => {
+    vi.mocked(BarAssistantClient.getBar).mockResolvedValueOnce(barWith(false)).mockResolvedValueOnce(barWith(true));
+
+    const wrapper = await mountPage();
+    await wrapper.find("#stock-tracking-enabled").setValue(true);
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(BarAssistantClient.updateBarStockSettings).toHaveBeenCalledWith(7, { stock_tracking_enabled: true });
+    expect(setBar).toHaveBeenCalledWith({ id: 7, settings: { stock_tracking_enabled: true } });
+    expect(toast.default).toHaveBeenCalledOnce();
+});
+
+test("shows an error when saving fails", async () => {
+    vi.mocked(BarAssistantClient.getBar).mockResolvedValue(barWith(false));
+    vi.mocked(BarAssistantClient.updateBarStockSettings).mockRejectedValueOnce(new Error("Forbidden"));
+
+    const wrapper = await mountPage();
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(toast.error).toHaveBeenCalledWith("Forbidden");
+    expect(setBar).not.toHaveBeenCalled();
+});

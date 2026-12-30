@@ -338,6 +338,18 @@ export default class BarAssistantClient {
         return (await client.PUT("/bars/{id}", { params: { path: { id: id } }, body: data })).data;
     }
 
+    static async updateBarStockSettings(id: number, data: { stock_tracking_enabled: boolean }) {
+        return (await client.PUT("/bars/{id}/stock-settings", { params: { path: { id: id } }, body: data })).data;
+    }
+
+    static async getBarcodeProduct(id: number, barcode: string) {
+        return (await client.GET("/bars/{id}/barcodes/{barcode}", { params: { path: { id: id, barcode: barcode } } })).data;
+    }
+
+    static async addBottles(id: number, data: operations["addBottles"]["requestBody"]["content"]["application/json"]) {
+        return (await client.POST("/bars/{id}/stock/bottles", { params: { path: { id: id } }, body: data })).data;
+    }
+
     static async saveBar(data: components["schemas"]["BarRequest"]) {
         const { response } = await client.POST("/bars", { body: data, parseAs: "stream" });
         console.log(response);
