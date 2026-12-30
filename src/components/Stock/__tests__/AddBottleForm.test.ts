@@ -9,7 +9,7 @@ import AddBottleForm from "../AddBottleForm.vue";
 const EAN = "4006381333931";
 const GIN = { id: 3, name: "Gin" };
 const { toast } = vi.hoisted(() => ({
-    toast: { default: vi.fn<(message: string) => void>(), error: vi.fn<(message: string) => void>() },
+    toast: { default: vi.fn<(message: string, options?: object) => void>(), error: vi.fn<(message: string) => void>() },
 }));
 
 vi.mock("@/AppState", () => ({
@@ -98,6 +98,15 @@ test("a bottle with nothing left is not saved as a full one", async () => {
     await submit(form);
 
     expect(vi.mocked(BarAssistantClient.addBottles).mock.calls[0][1].open_volume_ml).toBe(0);
+});
+
+test("tells when the added bottle is already running low", async () => {
+    vi.mocked(BarAssistantClient.addBottles).mockResolvedValue({ data: { id: "change-1", added_to_shopping_list: ["Gin"] } });
+    const form = mountForm(GIN);
+    await form.find("#bottle-open-volume").setValue(50);
+    await submit(form);
+
+    expect(toast.default).toHaveBeenLastCalledWith("Running low, added to the bar owner's shopping list: Gin", { duration: 5000 });
 });
 
 test("a mistyped barcode shows a message", async () => {

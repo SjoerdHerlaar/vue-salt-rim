@@ -6,6 +6,7 @@ import BarAssistantClient from "@/api/BarAssistantClient";
 import IngredientFinder from "@/components/IngredientFinder.vue";
 import IngredientFinderBasic from "@/components/IngredientFinderBasic.vue";
 import OverlayLoader from "@/components/OverlayLoader.vue";
+import { useLowStockToast } from "@/composables/bar/useLowStockToast";
 import { useSaltRimToast } from "@/composables/toast";
 import { useBasicSearch } from "@/composables/useBasicSearch";
 
@@ -20,6 +21,7 @@ const emit = defineEmits<{ bottlesAdded: [ingredientId: number]; closed: [] }>()
 const { t } = useI18n();
 const toast = useSaltRimToast();
 const appState = new AppState();
+const { notifyLowStock } = useLowStockToast();
 const shouldUseBasicSearch = useBasicSearch();
 const barcodeInput = useTemplateRef<HTMLInputElement>("barcodeInput");
 const isLoading = ref(false);
@@ -77,7 +79,7 @@ async function submit() {
 
     isLoading.value = true;
     try {
-        await BarAssistantClient.addBottles(appState.bar.id, {
+        const change = await BarAssistantClient.addBottles(appState.bar.id, {
             ingredient_id: ingredient.value.id,
             bottle_size_ml: Number(bottleSize.value),
             count: Number(count.value),
@@ -85,6 +87,7 @@ async function submit() {
             barcode: barcode.value.trim() || null,
         });
         toast.default(t("stock.bottles-added", { name: ingredient.value.name }));
+        notifyLowStock(change?.data);
         emit("bottlesAdded", ingredient.value.id);
     } catch (e: any) {
         toast.error(e.message);

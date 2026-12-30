@@ -26,8 +26,8 @@ vi.mock("@/api/BarAssistantClient", () => ({
 vi.mock("@/composables/toast", () => ({ useSaltRimToast: () => toast }));
 vi.mock("@/components/Settings/SettingsNavigation.vue", () => ({ default: { template: "<nav />" } }));
 
-function barWith(enabled: boolean, fullHistory = false) {
-    return { data: { id: 7, settings: { stock_tracking_enabled: enabled, keep_full_stock_history: fullHistory } } } as never;
+function barWith(enabled: boolean, fullHistory = false, lowStock: number | null = null) {
+    return { data: { id: 7, settings: { stock_tracking_enabled: enabled, keep_full_stock_history: fullHistory, low_stock_threshold_ml: lowStock } } } as never;
 }
 
 async function mountPage() {
@@ -55,8 +55,8 @@ test("saves the setting and refreshes the bar in the app state", async () => {
     await wrapper.find("form").trigger("submit");
     await flushPromises();
 
-    expect(BarAssistantClient.updateBarStockSettings).toHaveBeenCalledWith(7, { stock_tracking_enabled: true, keep_full_stock_history: false });
-    expect(setBar).toHaveBeenCalledWith({ id: 7, settings: { stock_tracking_enabled: true, keep_full_stock_history: false } });
+    expect(BarAssistantClient.updateBarStockSettings).toHaveBeenCalledWith(7, { stock_tracking_enabled: true, keep_full_stock_history: false, low_stock_threshold_ml: null });
+    expect(setBar).toHaveBeenCalledWith({ id: 7, settings: { stock_tracking_enabled: true, keep_full_stock_history: false, low_stock_threshold_ml: null } });
     expect(toast.default).toHaveBeenCalledOnce();
 });
 
@@ -69,10 +69,31 @@ test("the full history can only be changed when stock is tracked", async () => {
     await wrapper.find("#keep-full-stock-history").setValue(false);
     await wrapper.find("form").trigger("submit");
     await flushPromises();
-    expect(BarAssistantClient.updateBarStockSettings).toHaveBeenCalledWith(7, { stock_tracking_enabled: true, keep_full_stock_history: false });
+    expect(BarAssistantClient.updateBarStockSettings).toHaveBeenCalledWith(7, { stock_tracking_enabled: true, keep_full_stock_history: false, low_stock_threshold_ml: null });
 
     await wrapper.find("#stock-tracking-enabled").setValue(false);
     expect(wrapper.find("#keep-full-stock-history").exists()).toBe(false);
+});
+
+test("the low-stock threshold can be changed and turned off", async () => {
+    vi.mocked(BarAssistantClient.getBar).mockResolvedValue(barWith(true, false, 100));
+    const wrapper = await mountPage();
+    const input = wrapper.find<HTMLInputElement>("#low-stock-threshold");
+    expect(input.element.value).toBe("100");
+
+    for (const [value, saved] of [
+        [75, 75],
+        ["", null],
+    ]) {
+        await input.setValue(value);
+        await wrapper.find("form").trigger("submit");
+        await flushPromises();
+        expect(BarAssistantClient.updateBarStockSettings).toHaveBeenLastCalledWith(7, {
+            stock_tracking_enabled: true,
+            keep_full_stock_history: false,
+            low_stock_threshold_ml: saved,
+        });
+    }
 });
 
 test("the scale unit is only shown after tracking is saved", async () => {

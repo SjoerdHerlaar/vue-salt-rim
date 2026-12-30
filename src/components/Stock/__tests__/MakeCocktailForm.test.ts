@@ -7,7 +7,7 @@ import enUS from "@/locales/messages/en-US.json";
 import MakeCocktailForm from "../MakeCocktailForm.vue";
 
 const { toast } = vi.hoisted(() => ({
-    toast: { default: vi.fn<(message: string) => void>(), error: vi.fn<(message: string) => void>() },
+    toast: { default: vi.fn<(message: string, options?: object) => void>(), error: vi.fn<(message: string) => void>() },
 }));
 
 vi.mock("@/AppState", () => ({
@@ -62,7 +62,7 @@ async function submit(form: Form) {
 
 beforeEach(() => {
     vi.resetAllMocks();
-    vi.mocked(BarAssistantClient.makeCocktail).mockResolvedValue({ data: { id: "change-1" } });
+    vi.mocked(BarAssistantClient.makeCocktail).mockResolvedValue({ data: { id: "change-1", added_to_shopping_list: [] } });
 });
 
 test("subtracts the scaled recipe from the bottles in stock", async () => {
@@ -78,6 +78,15 @@ test("subtracts the scaled recipe from the bottles in stock", async () => {
         ingredients: [{ recipe_ingredient_id: 1, ingredient_id: 1, bottle_size_ml: 700 }],
     });
     expect(form.emitted("made")).toEqual([["change-1"]]);
+    expect(toast.default).toHaveBeenCalledOnce();
+});
+
+test("tells which ingredients were put on the shopping list", async () => {
+    vi.mocked(BarAssistantClient.makeCocktail).mockResolvedValue({ data: { id: "change-1", added_to_shopping_list: ["Gin", "Campari"] } });
+    const form = await mountForm([line(GIN, 60, "ml")], [row(GIN, 700, 120)]);
+    await submit(form);
+
+    expect(toast.default).toHaveBeenLastCalledWith("Running low, added to the bar owner's shopping list: Gin, Campari", { duration: 5000 });
 });
 
 test("offers every size, variant and substitute that is not empty", async () => {
