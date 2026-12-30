@@ -26,6 +26,7 @@
             <div class="form-actions">
                 <button class="button button--dark" type="submit" :disabled="isLoading">{{ $t("save") }}</button>
             </div>
+            <ScaleUnitSettings v-if="isTrackingSaved" />
         </form>
     </div>
 </template>
@@ -38,6 +39,7 @@ import BarAssistantClient from "@/api/BarAssistantClient";
 import OverlayLoader from "@/components/OverlayLoader.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import SaltRimCheckbox from "@/components/SaltRimCheckbox.vue";
+import ScaleUnitSettings from "@/components/Stock/ScaleUnitSettings.vue";
 import Navigation from "@/components/Settings/SettingsNavigation.vue";
 import { barBus } from "@/composables/eventBus";
 import { useTitle } from "@/composables/title";
@@ -49,6 +51,8 @@ const appState = new AppState();
 const isLoading = ref(false);
 const isTrackingEnabled = ref(false);
 const keepsFullHistory = ref(false);
+// The scale unit only works when tracking is on, not when it is just checked
+const isTrackingSaved = ref(false);
 
 useTitle(t("stock.title"));
 
@@ -64,6 +68,7 @@ async function fetchSettings() {
         const settings = (await fetchBar())?.settings;
         isTrackingEnabled.value = settings?.stock_tracking_enabled ?? false;
         keepsFullHistory.value = settings?.keep_full_stock_history ?? false;
+        isTrackingSaved.value = isTrackingEnabled.value;
     } catch (e: any) {
         toast.error(e.message);
     } finally {
@@ -78,6 +83,8 @@ async function submit() {
             stock_tracking_enabled: isTrackingEnabled.value,
             keep_full_stock_history: keepsFullHistory.value,
         });
+
+        isTrackingSaved.value = isTrackingEnabled.value;
 
         // The rest of the app reads the bar from the app state
         const bar = await fetchBar();
