@@ -4403,6 +4403,13 @@ export interface components {
              * @example 01KDQ5V3B6Q8J4T2M9XW7ZC1RA
              */
             id: string | null;
+            /**
+             * @description Names of ingredients that ran low and were put on the shopping list of the bar owner
+             * @example [
+             *       "Gin"
+             *     ]
+             */
+            added_to_shopping_list: string[];
         };
         /** @description Subscription resource */
         Subscription: {
@@ -4647,6 +4654,12 @@ export interface components {
              * @example false
              */
             keep_full_stock_history?: boolean;
+            /**
+             * Format: float
+             * @description Alcoholic ingredients with less stock than this go on the shopping list of the bar owner. Null when this is off. Change it with `PUT /bars/{id}/stock-settings`.
+             * @example 100
+             */
+            low_stock_threshold_ml?: number | null;
         };
         CalculatorBlockRequest: {
             label: string;
@@ -14819,6 +14832,12 @@ export interface operations {
                      * @example false
                      */
                     keep_full_stock_history?: boolean;
+                    /**
+                     * Format: float
+                     * @description Put an alcoholic ingredient on the shopping list of the bar owner when its stock drops below this. 0 or null turns it off, leave out to keep the current value.
+                     * @example 100
+                     */
+                    low_stock_threshold_ml?: number | null;
                 };
             };
         };

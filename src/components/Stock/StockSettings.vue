@@ -22,6 +22,11 @@
                     :label="$t('stock.keep-full-history')"
                     :description="$t('stock.keep-full-history-description')"
                 ></SaltRimCheckbox>
+                <div v-if="isTrackingEnabled" class="form-group low-stock">
+                    <label class="form-label" for="low-stock-threshold">{{ $t("stock.low-stock-threshold") }}</label>
+                    <input id="low-stock-threshold" v-model="lowStockThreshold" class="form-input" type="number" min="0" step="0.01" />
+                    <p class="form-input-hint">{{ $t("stock.low-stock-threshold-hint") }}</p>
+                </div>
             </div>
             <div class="form-actions">
                 <button class="button button--dark" type="submit" :disabled="isLoading">{{ $t("save") }}</button>
@@ -51,6 +56,8 @@ const appState = new AppState();
 const isLoading = ref(false);
 const isTrackingEnabled = ref(false);
 const keepsFullHistory = ref(false);
+// Empty when low stock should not go on the shopping list
+const lowStockThreshold = ref<number | "">("");
 // The scale unit only works when tracking is on, not when it is just checked
 const isTrackingSaved = ref(false);
 
@@ -68,6 +75,7 @@ async function fetchSettings() {
         const settings = (await fetchBar())?.settings;
         isTrackingEnabled.value = settings?.stock_tracking_enabled ?? false;
         keepsFullHistory.value = settings?.keep_full_stock_history ?? false;
+        lowStockThreshold.value = settings?.low_stock_threshold_ml ?? "";
         isTrackingSaved.value = isTrackingEnabled.value;
     } catch (e: any) {
         toast.error(e.message);
@@ -82,6 +90,7 @@ async function submit() {
         await BarAssistantClient.updateBarStockSettings(appState.bar.id, {
             stock_tracking_enabled: isTrackingEnabled.value,
             keep_full_stock_history: keepsFullHistory.value,
+            low_stock_threshold_ml: lowStockThreshold.value || null,
         });
 
         isTrackingSaved.value = isTrackingEnabled.value;
@@ -100,3 +109,9 @@ async function submit() {
     }
 }
 </script>
+
+<style scoped>
+.low-stock {
+    margin-top: var(--gap-size-3);
+}
+</style>

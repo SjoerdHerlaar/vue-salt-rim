@@ -7,6 +7,7 @@ import OverlayLoader from "@/components/OverlayLoader.vue";
 import { useSaltRimToast } from "@/composables/toast";
 import { unitHandler } from "@/composables/useUnits";
 import { useBarStock, type IngredientStock } from "@/composables/bar/useBarStock";
+import { useLowStockToast } from "@/composables/bar/useLowStockToast";
 import { useStockFormat } from "@/composables/bar/useStockFormat";
 import type { components } from "@/api/api";
 
@@ -27,6 +28,7 @@ const toast = useSaltRimToast();
 const appState = new AppState();
 const { refreshStock, stockOf } = useBarStock();
 const { formatBottle, formatLevel } = useStockFormat();
+const { notifyLowStock } = useLowStockToast();
 const isLoading = ref(false);
 // The chosen bottle per recipe ingredient, null when it should not be subtracted
 const chosen = ref<Record<number, Bottle | null>>({});
@@ -80,6 +82,7 @@ async function submit() {
     try {
         const change = await BarAssistantClient.makeCocktail(appState.bar.id, { cocktail_id: props.cocktail.id, scale: props.scaleFactor, ingredients: used.value });
         toast.default(t("stock.cocktail-made", { name: props.cocktail.name }));
+        notifyLowStock(change?.data);
         emit("made", change?.data.id ?? null);
     } catch (e: any) {
         toast.error(e.message);
