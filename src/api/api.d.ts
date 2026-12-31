@@ -1772,6 +1772,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bars/{id}/party-mode/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update party mode settings
+         * @description Update party mode settings of a bar. Only available to the bar owner and admins.
+         */
+        put: operations["updatePartyModeSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bars/{id}/party-mode/pin": {
         parameters: {
             query?: never;
@@ -2451,7 +2471,7 @@ export interface paths {
         put?: never;
         /**
          * Add bottles
-         * @description Add bottles of one size to the bar stock. Also puts the ingredient on the bar inventory and links the barcode to it. Only available to the bar owner and admins.
+         * @description Add bottles of one size to the bar stock. Also puts the ingredient on the bar inventory and links the barcode to it. Only available to the bar owner and admins, and to general members when the bar allows it in the party mode settings.
          */
         post: operations["addBottles"];
         delete?: never;
@@ -2471,7 +2491,7 @@ export interface paths {
         put?: never;
         /**
          * Make a cocktail
-         * @description Take the ingredients of a cocktail from the bar stock. Amounts come from the recipe, and a sealed bottle is opened when the open one runs out. Ingredients that are left out are not changed, and neither are amounts without a volume, like leaves. Not available to guests.
+         * @description Take the ingredients of a cocktail from the bar stock. Amounts come from the recipe, and a sealed bottle is opened when the open one runs out. When the given bottle size is not enough, the rest comes from other sizes of the same ingredient. Ingredients that are left out are not changed, and neither are amounts without a volume, like leaves. Not available to guests.
          */
         post: operations["makeCocktail"];
         delete?: never;
@@ -2491,7 +2511,7 @@ export interface paths {
         put?: never;
         /**
          * Undo stock change
-         * @description Put the stock back to what it was before the last change. Only the last change can be undone. Members can undo a cocktail, other changes are only for the bar owner and admins. Not available to guests.
+         * @description Put the stock back to what it was before the last change. Only the last change can be undone. Members can undo a cocktail. Added bottles can be undone by everyone who can add them, other changes only by the bar owner and admins. Not available to guests.
          */
         post: operations["undoStockChange"];
         delete?: never;
@@ -4705,6 +4725,16 @@ export interface components {
              * @example false
              */
             party_mode_pin_set?: boolean;
+            /**
+             * @description Whether the public list leaves out cocktails that can not be made with the current stock. Change it with `PUT /bars/{id}/party-mode/settings`.
+             * @example false
+             */
+            guests_see_only_available_cocktails?: boolean;
+            /**
+             * @description Whether general members can add bottles. Change it with `PUT /bars/{id}/party-mode/settings`.
+             * @example false
+             */
+            members_can_add_bottles?: boolean;
         };
         CalculatorBlockRequest: {
             label: string;
@@ -7064,6 +7094,8 @@ export interface operations {
                     on_shelf?: boolean;
                     /** @description Show only cocktails on the bar shelf */
                     bar_shelf?: boolean;
+                    /** @description Show only cocktails on the bar shelf with enough stock of every ingredient. Ingredients without stock tracking only have to be on the shelf. */
+                    enough_stock?: boolean;
                     /** @description Show only cocktails on the user's shelves. Comma separated list of user IDs */
                     user_shelves?: string;
                     /** @description Show only cocktails that can be made with the given ingredients. Used as on-the-fly custom shelf filter */
@@ -12491,6 +12523,85 @@ export interface operations {
             };
         };
     };
+    updatePartyModeSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Database id of a resource */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description Leave cocktails that can not be made with the current stock out of the public list
+                     * @example true
+                     */
+                    guests_see_only_available_cocktails: boolean;
+                    /**
+                     * @description Let general members add bottles and undo that, so the touchscreen does not need an admin account
+                     * @example true
+                     */
+                    members_can_add_bottles: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description You are not authorized for this action. */
+            403: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["APIError"];
+                    };
+                };
+            };
+            /** @description Resource record not found. */
+            404: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["APIError"];
+                    };
+                };
+            };
+            /** @description Request validation failed. */
+            422: {
+                headers: {
+                    /** @description Max number of attempts. */
+                    "x-ratelimit-limit"?: number;
+                    /** @description Remaining number of attempts. */
+                    "x-ratelimit-remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationError"];
+                };
+            };
+        };
+    };
     updatePartyModePin: {
         parameters: {
             query?: never;
@@ -13316,6 +13427,8 @@ export interface operations {
                             to?: number;
                             /** @description The total number of items */
                             total?: number;
+                            /** @description Whether cocktails that can not be made with the current stock are left out */
+                            only_available_cocktails?: boolean;
                             filters?: {
                                 collections: {
                                     id?: number;
@@ -14780,6 +14893,12 @@ export interface operations {
                      * @example 250
                      */
                     open_volume_ml?: number | null;
+                    /**
+                     * @description Add `open_volume_ml` to the open bottle that is already there, instead of replacing its level
+                     * @default false
+                     * @example true
+                     */
+                    keep_open_bottle?: boolean;
                     /**
                      * @description EAN-8, EAN-13 or UPC-A code
                      * @example 4006381333931

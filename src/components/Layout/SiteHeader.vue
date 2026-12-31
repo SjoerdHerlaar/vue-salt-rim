@@ -51,6 +51,10 @@
                                 </svg>
                                 {{ t("bars.title") }}
                             </RouterLink>
+                            <a v-if="canStartPartyMode" class="dropdown-menu__item" href="#party-mode" @click.prevent="openPartyMode">
+                                <IconCocktail width="18" height="18" />
+                                {{ t("party-mode.start") }}
+                            </a>
                             <a class="dropdown-menu__item" href="#logout" @click.prevent="logout">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
                                     <path
@@ -80,16 +84,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from "vue";
+import { ref, onMounted, onUnmounted, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter, useRoute } from "vue-router";
 import BarAssistantClient from "@/api/BarAssistantClient";
 import AppState from "@/AppState";
-import { dialogBus } from "@/composables/eventBus";
+import { barBus, dialogBus } from "@/composables/eventBus";
+import { startPartyMode } from "@/composables/partyMode";
 import { useTheme } from "@/composables/useTheme";
 import { useBasicSearch } from "@/composables/useBasicSearch";
 import SaltRimDialog from "@/components/Dialog/SaltRimDialog.vue";
 import SiteLogo from "@/components/Layout/SiteLogo.vue";
+import IconCocktail from "@/components/Icons/IconCocktail.vue";
 import SaltRimDropdown from "@/components/SaltRimDropdown.vue";
 import SiteAutocomplete from "@/components/SiteAutocomplete.vue";
 import SiteAutocompleteBasic from "@/components/SiteAutocompleteBasic.vue";
@@ -101,6 +107,20 @@ const route = useRoute();
 const appState = new AppState();
 const showSearchDialog = ref(false);
 const shouldUseBasicSearch = useBasicSearch();
+const canStartPartyMode = ref(false);
+
+// The header stays when someone picks another bar or sets the first PIN
+function updateCanStartPartyMode() {
+    canStartPartyMode.value = new AppState().canStartPartyMode();
+}
+
+watch(() => route.fullPath, updateCanStartPartyMode, { immediate: true });
+const stopListening = barBus.on(updateCanStartPartyMode);
+
+function openPartyMode() {
+    startPartyMode(new AppState().bar.id);
+    router.push({ name: "party-mode" });
+}
 
 function logout() {
     dialogBus.emit("requestConfirm", {
@@ -132,6 +152,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+    stopListening();
     document.removeEventListener("keydown", onKeydown);
 });
 </script>

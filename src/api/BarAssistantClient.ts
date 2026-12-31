@@ -342,8 +342,16 @@ export default class BarAssistantClient {
         return (await client.PUT("/bars/{id}/stock-settings", { params: { path: { id: id } }, body: data })).data;
     }
 
+    static async updatePartyModeSettings(id: number, data: operations["updatePartyModeSettings"]["requestBody"]["content"]["application/json"]) {
+        return (await client.PUT("/bars/{id}/party-mode/settings", { params: { path: { id: id } }, body: data })).data;
+    }
+
     static async updatePartyModePin(id: number, data: operations["updatePartyModePin"]["requestBody"]["content"]["application/json"]) {
         return (await client.PUT("/bars/{id}/party-mode/pin", { params: { path: { id: id } }, body: data })).data;
+    }
+
+    static async checkPartyModePin(id: number, data: operations["checkPartyModePin"]["requestBody"]["content"]["application/json"]) {
+        return (await client.POST("/bars/{id}/party-mode/check-pin", { params: { path: { id: id } }, body: data })).data;
     }
 
     static async getBarStock(id: number) {
