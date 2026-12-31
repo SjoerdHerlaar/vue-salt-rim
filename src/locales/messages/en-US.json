@@ -971,6 +971,32 @@
         "main-menu": "Main menu",
         "make-cocktail": "Make a cocktail",
         "add-bottle": "Add a bottle",
-        "coming-soon": "This page isn't built yet."
+        "coming-soon": "This page isn't built yet.",
+        "search": "Search for a cocktail or ingredient",
+        "clear-search": "Clear search",
+        "filters": "Filters",
+        "filter": {
+            "gin": "Gin",
+            "vodka": "Vodka",
+            "rum": "Rum",
+            "whiskey": "Whiskey",
+            "tequila": "Tequila",
+            "mezcal": "Mezcal",
+            "brandy": "Brandy",
+            "alcohol-free": "Alcohol-free"
+        },
+        "nothing-available": "No cocktail can be made right now. Ask your host.",
+        "nothing-found": "No cocktails found. Try another search or filter.",
+        "load-error": "Something went wrong.",
+        "try-again": "Try again",
+        "all-cocktails": "All cocktails",
+        "drinks": "Number of drinks",
+        "one-drink-less": "One drink less",
+        "one-drink-more": "One drink more",
+        "choose-bottle": "Which {name}?",
+        "bottle-left": "{volume} left",
+        "too-little-left": "Too little left",
+        "not-enough": "There isn't enough left for this cocktail.",
+        "optional": "optional"
     }
 }

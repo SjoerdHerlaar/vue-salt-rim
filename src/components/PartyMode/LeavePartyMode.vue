@@ -6,7 +6,7 @@ import AppState from "@/AppState";
 import BarAssistantClient from "@/api/BarAssistantClient";
 import SaltRimDialog from "@/components/Dialog/SaltRimDialog.vue";
 import IconClose from "@/components/Icons/IconClose.vue";
-import { stopPartyMode } from "@/composables/partyMode";
+import { stopPartyMode } from "@/composables/partyMode/session";
 
 const props = defineProps<{ isIdle: boolean }>();
 

@@ -4,7 +4,7 @@ import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createI18n } from "vue-i18n";
 import { createMemoryHistory, createRouter, type Router } from "vue-router";
 import BarAssistantClient from "@/api/BarAssistantClient";
-import { startPartyMode } from "@/composables/partyMode";
+import { startPartyMode } from "@/composables/partyMode/session";
 import enUS from "@/locales/messages/en-US.json";
 import PartyModeLayout from "@/PartyModeLayout.vue";
 import PartyModeMenuView from "@/views/PartyModeMenuView.vue";

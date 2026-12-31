@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from "vue-router";
 import qs from "qs";
 import AppState from "../AppState";
-import { getPartyModeRedirect } from "../composables/partyMode";
+import { getPartyModeRedirect } from "../composables/partyMode/session";
 
 const router = createRouter({
     history: createWebHistory(),
@@ -309,7 +309,12 @@ const router = createRouter({
                 {
                     path: "cocktails",
                     name: "party-mode.cocktails",
-                    component: () => import("../views/PartyModeComingSoonView.vue"),
+                    component: () => import("../views/PartyModeCocktailsView.vue"),
+                },
+                {
+                    path: "cocktails/:id",
+                    name: "party-mode.cocktail",
+                    component: () => import("../views/PartyModeCocktailView.vue"),
                 },
                 {
                     path: "add-bottle",

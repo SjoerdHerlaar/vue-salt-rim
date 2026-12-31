@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, test, vi } from "vitest";
-import { startPartyMode, stopPartyMode } from "@/composables/partyMode";
+import { startPartyMode, stopPartyMode } from "@/composables/partyMode/session";
 import router from "../index.js";
 
 // Only where the router goes matters here, not what the pages show
