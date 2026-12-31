@@ -1,19 +1,24 @@
 // @vitest-environment jsdom
-import { beforeEach, expect, test, vi } from "vitest";
-import { flushPromises, mount } from "@vue/test-utils";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { createI18n } from "vue-i18n";
-import { createMemoryHistory, createRouter } from "vue-router";
+import { createWebHistory, createRouter } from "vue-router";
 import BarAssistantClient from "@/api/BarAssistantClient";
 import enUS from "@/locales/messages/en-US.json";
 import PartyModeLayout from "@/PartyModeLayout.vue";
 import PartyModeCocktailsView from "@/views/PartyModeCocktailsView.vue";
 import PartyModeCocktailView from "@/views/PartyModeCocktailView.vue";
+import PartyModeMakingView from "@/views/PartyModeMakingView.vue";
 
+const toast = { default: vi.fn<(message: string) => void>(), error: vi.fn<(message: string) => void>() };
+vi.mock("@/composables/toast", () => ({ useSaltRimToast: () => toast }));
 vi.mock("@/api/BarAssistantClient", () => ({
     default: {
         getCocktails: vi.fn<typeof BarAssistantClient.getCocktails>(),
         getCocktail: vi.fn<typeof BarAssistantClient.getCocktail>(),
         getBarStock: vi.fn<typeof BarAssistantClient.getBarStock>(),
+        makeCocktail: vi.fn<typeof BarAssistantClient.makeCocktail>(),
+        undoStockChange: vi.fn<typeof BarAssistantClient.undoStockChange>(),
     },
 }));
 
@@ -38,24 +43,51 @@ const gin = line(1, "Gin", [
     { id: 3, name: "Hendrick's" },
 ]);
 
-async function mountPage(path: string) {
+let cleanUp = () => {};
+
+/** Without a path it is a reload of the current page */
+async function mountPage(path?: string) {
     const router = createRouter({
-        history: createMemoryHistory(),
+        history: createWebHistory(),
         routes: [
             { path: "/party-mode", name: "party-mode", component: { template: "<div />" } },
             { path: "/party-mode/cocktails", name: "party-mode.cocktails", component: PartyModeCocktailsView },
             { path: "/party-mode/cocktails/:id", name: "party-mode.cocktail", component: PartyModeCocktailView },
+            { path: "/party-mode/cocktails/:id/making", name: "party-mode.making", component: PartyModeMakingView },
         ],
     });
-    await router.push(path);
+    if (path) {
+        await router.push(path);
+    }
     const i18n = createI18n({ legacy: false, locale: "en-US", messages: { "en-US": enUS } });
     const wrapper = mount(PartyModeLayout, { global: { plugins: [i18n, router] } });
+    await router.isReady();
     await flushPromises();
+    cleanUp = () => {
+        wrapper.unmount();
+        // Stops listening to the browser history
+        router.options.history.destroy();
+    };
 
     return { wrapper, router };
 }
 
+async function clickButton(wrapper: VueWrapper, text: string) {
+    await wrapper
+        .findAll("button")
+        .find((button) => button.text() === text)!
+        .trigger("click");
+    await flushPromises();
+}
+
+function apiError(status: number) {
+    return Object.assign(new Error("Error"), { status });
+}
+
+afterEach(() => cleanUp());
+
 beforeEach(() => {
+    window.history.replaceState(null, "", "/");
     vi.resetAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => {});
     window.srConfig = {} as typeof window.srConfig;
@@ -72,10 +104,11 @@ beforeEach(() => {
     } as never);
     vi.mocked(BarAssistantClient.getBarStock).mockResolvedValue({
         data: [
-            { ingredient_id: 2, bottle_size_ml: 700, total_ml: 700 },
-            { ingredient_id: 3, bottle_size_ml: 700, total_ml: 40 },
+            { ingredient_id: 2, bottle_size_ml: 700, open_volume_ml: 700, total_ml: 700 },
+            { ingredient_id: 3, bottle_size_ml: 700, open_volume_ml: 40, total_ml: 40 },
         ],
     } as never);
+    vi.mocked(BarAssistantClient.makeCocktail).mockResolvedValue({ data: { id: "change-1" } } as never);
 });
 
 test("the list has all available cocktails, and search and filters narrow it down", async () => {
@@ -105,8 +138,7 @@ test("the list has all available cocktails, and search and filters narrow it dow
     await flushPromises();
     expect(router.currentRoute.value.fullPath).toBe("/party-mode/cocktails/1?search=gim");
     await wrapper.find(".cocktail__back").trigger("click");
-    await flushPromises();
-    expect(names()).toEqual(["Gimlet"]);
+    await vi.waitFor(() => expect(names()).toEqual(["Gimlet"]));
 });
 
 test("says so when nothing can be made", async () => {
@@ -195,4 +227,94 @@ test("the list updates quietly when someone comes back to it, and starts over fr
     await router.push("/party-mode/cocktails");
     await wrapper.vm.$nextTick();
     expect(wrapper.find(".overlay-loader").exists()).toBe(true);
+});
+
+test("making a drink takes it from the stock once and shows the recipe", async () => {
+    const { wrapper, router } = await mountPage("/party-mode/cocktails/1");
+    await wrapper.findAll(".drinks__button")[1].trigger("click");
+
+    // Two quick taps
+    await wrapper.find(".make__button").trigger("click");
+    await wrapper.find(".make__button").trigger("click");
+    await flushPromises();
+
+    expect(BarAssistantClient.makeCocktail).toHaveBeenCalledExactlyOnceWith(7, {
+        cocktail_id: 1,
+        scale: 2,
+        require_enough_stock: true,
+        ingredients: [{ recipe_ingredient_id: 1, ingredient_id: 2, bottle_size_ml: 700 }],
+    });
+    expect(router.currentRoute.value.name).toBe("party-mode.making");
+    expect(wrapper.text()).toContain("2 drinks");
+    expect(wrapper.findAll(".ingredient").map((ingredient) => ingredient.text())).toEqual(["Bombay 60 ml", "Lime juice 60 ml"]);
+
+    await clickButton(wrapper, "Done");
+    expect(router.currentRoute.value.name).toBe("party-mode");
+    expect(BarAssistantClient.undoStockChange).not.toHaveBeenCalled();
+});
+
+test("a reload while making the drink keeps the recipe and Cancel", async () => {
+    const first = await mountPage("/party-mode/cocktails/1");
+    await clickButton(first.wrapper, "I'm making this");
+    cleanUp();
+
+    const { wrapper, router } = await mountPage();
+    expect(router.currentRoute.value.name).toBe("party-mode.making");
+    expect(wrapper.text()).toContain("Bombay");
+
+    await clickButton(wrapper, "Cancel, I didn't make it");
+    expect(BarAssistantClient.undoStockChange).toHaveBeenCalledWith(7, "change-1");
+    expect(router.currentRoute.value.name).toBe("party-mode");
+});
+
+test("says so when it is too late to cancel", async () => {
+    vi.mocked(BarAssistantClient.undoStockChange).mockRejectedValue(apiError(409));
+    const { wrapper, router } = await mountPage("/party-mode/cocktails/1");
+    await clickButton(wrapper, "I'm making this");
+
+    await clickButton(wrapper, "Cancel, I didn't make it");
+
+    expect(wrapper.find("[role=alert]").text()).toContain("can't be cancelled any more");
+    expect(router.currentRoute.value.name).toBe("party-mode.making");
+});
+
+test("goes back to the list when someone else took the last bit", async () => {
+    vi.mocked(BarAssistantClient.makeCocktail).mockRejectedValue(apiError(409));
+    const { wrapper, router } = await mountPage("/party-mode/cocktails");
+    await wrapper.find(".card").trigger("click");
+    await flushPromises();
+
+    await clickButton(wrapper, "I'm making this");
+
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("party-mode.cocktails"));
+    expect(toast.error.mock.calls[0][0]).toContain("There isn't enough left for this Gimlet");
+});
+
+test("stays on the cocktail when making it fails", async () => {
+    vi.mocked(BarAssistantClient.makeCocktail).mockRejectedValue(apiError(500));
+    const { wrapper, router } = await mountPage("/party-mode/cocktails/1");
+
+    await clickButton(wrapper, "I'm making this");
+
+    expect(router.currentRoute.value.name).toBe("party-mode.cocktail");
+    expect(wrapper.find(".make__button").attributes("disabled")).toBeUndefined();
+});
+
+test("a drink without tracked stock can be made and cancelled too", async () => {
+    vi.mocked(BarAssistantClient.getBarStock).mockResolvedValue({ data: [] } as never);
+    const { wrapper, router } = await mountPage("/party-mode/cocktails/1");
+
+    await clickButton(wrapper, "I'm making this");
+    expect(router.currentRoute.value.name).toBe("party-mode.making");
+    await clickButton(wrapper, "Cancel, I didn't make it");
+
+    expect(BarAssistantClient.makeCocktail).not.toHaveBeenCalled();
+    expect(BarAssistantClient.undoStockChange).not.toHaveBeenCalled();
+    expect(router.currentRoute.value.name).toBe("party-mode");
+});
+
+test("the recipe can't be opened without making the drink", async () => {
+    const { router } = await mountPage("/party-mode/cocktails/1/making");
+
+    expect(router.currentRoute.value.name).toBe("party-mode.cocktail");
 });

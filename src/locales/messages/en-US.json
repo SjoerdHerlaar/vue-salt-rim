@@ -997,6 +997,13 @@
         "bottle-left": "{volume} left",
         "too-little-left": "Too little left",
         "not-enough": "There isn't enough left for this cocktail.",
-        "optional": "optional"
+        "optional": "optional",
+        "make": "I'm making this",
+        "just-ran-out": "There isn't enough left for this {name} any more. Please choose again.",
+        "making": "{count} drink | {count} drinks",
+        "done": "Done",
+        "cancel": "Cancel, I didn't make it",
+        "cancelled": "Cancelled, {name} doesn't count.",
+        "cancel-too-late": "This can't be cancelled any more, because the stock changed after it. Tell your host."
     }
 }

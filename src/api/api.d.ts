@@ -15002,6 +15002,12 @@ export interface operations {
                      * @example 1
                      */
                     scale?: number;
+                    /**
+                     * @description Change nothing and return 409 when there is too little, instead of leaving the stock empty
+                     * @default false
+                     * @example true
+                     */
+                    require_enough_stock?: boolean;
                     /** @description The bottle used for each ingredient of the recipe */
                     ingredients: {
                         /**
@@ -15068,6 +15074,13 @@ export interface operations {
                         data?: components["schemas"]["APIError"];
                     };
                 };
+            };
+            /** @description Not enough stock, only with `require_enough_stock` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Request validation failed. */
             422: {

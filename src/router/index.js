@@ -317,6 +317,11 @@ const router = createRouter({
                     component: () => import("../views/PartyModeCocktailView.vue"),
                 },
                 {
+                    path: "cocktails/:id/making",
+                    name: "party-mode.making",
+                    component: () => import("../views/PartyModeMakingView.vue"),
+                },
+                {
                     path: "add-bottle",
                     name: "party-mode.add-bottle",
                     component: () => import("../views/PartyModeComingSoonView.vue"),
