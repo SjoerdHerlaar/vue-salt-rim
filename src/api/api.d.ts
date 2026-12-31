@@ -3066,6 +3066,12 @@ export interface components {
             is_specified: boolean;
             formatted: components["schemas"]["AmountFormats"];
             /**
+             * Format: float
+             * @description Volume that making the cocktail takes from the stock, null for units without a volume, like leaves
+             * @example 30
+             */
+            volume_ml?: number | null;
+            /**
              * @description Is the ingredient in the bar shelf
              * @example true
              */
@@ -3095,6 +3101,12 @@ export interface components {
             amount_max: number | null;
             /** @example ml */
             units: string | null;
+            /**
+             * Format: float
+             * @description Volume that making the cocktail takes from the stock, null for units without a volume, and when the amount of the replaced ingredient applies
+             * @example 30
+             */
+            volume_ml?: number | null;
             /** @example true */
             in_bar_shelf: boolean;
         };

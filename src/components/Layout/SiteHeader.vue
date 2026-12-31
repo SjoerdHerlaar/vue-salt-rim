@@ -90,7 +90,7 @@ import { useRouter, useRoute } from "vue-router";
 import BarAssistantClient from "@/api/BarAssistantClient";
 import AppState from "@/AppState";
 import { barBus, dialogBus } from "@/composables/eventBus";
-import { startPartyMode } from "@/composables/partyMode";
+import { startPartyMode } from "@/composables/partyMode/session";
 import { useTheme } from "@/composables/useTheme";
 import { useBasicSearch } from "@/composables/useBasicSearch";
 import SaltRimDialog from "@/components/Dialog/SaltRimDialog.vue";

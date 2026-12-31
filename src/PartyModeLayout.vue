@@ -43,7 +43,12 @@ onMounted(async () => {
             <RouterLink v-else class="button button--dark party-mode__back" :to="{ name: 'party-mode' }">{{ t("party-mode.main-menu") }}</RouterLink>
         </header>
         <main class="party-mode__content">
-            <RouterView />
+            <!-- Coming back from a cocktail keeps the place in the list, the main menu starts over for the next guest -->
+            <RouterView v-slot="{ Component }">
+                <KeepAlive :include="isMainMenu ? [] : ['PartyModeCocktailsView']">
+                    <component :is="Component" />
+                </KeepAlive>
+            </RouterView>
         </main>
     </div>
 </template>
