@@ -13,9 +13,12 @@ export interface Bottle {
     volumeMl: number | null;
     /** Null when the stock isn't tracked, being on the shelf is then enough */
     totalMl: number | null;
+    /** The size to start with, the backend goes on with the other sizes. Null without tracked stock. */
+    bottleSizeMl: number | null;
 }
 
 export interface RecipeLine {
+    ingredientId: number;
     name: string;
     note: string | null;
     optional: boolean;
@@ -32,6 +35,7 @@ export type Choice = (Bottle | null)[];
  */
 export function getRecipeLines(cocktail: Cocktail, stock: IngredientStock[]): RecipeLine[] {
     return (cocktail.ingredients ?? []).map((line) => ({
+        ingredientId: line.ingredient.id,
         name: line.ingredient.name,
         note: line.note,
         optional: line.optional ?? false,
@@ -69,6 +73,7 @@ function findBottles(line: CocktailIngredient, stock: IngredientStock[]): Bottle
                 amount,
                 volumeMl,
                 totalMl: sizes.length > 0 ? sizes.reduce((total, size) => total + size.total_ml, 0) : null,
+                bottleSizeMl: (sizes.find((size) => size.open_volume_ml > 0) ?? sizes.find((size) => size.total_ml > 0) ?? sizes[0])?.bottle_size_ml ?? null,
             };
         });
 }
@@ -131,4 +136,18 @@ export function canChooseBottle(lines: RecipeLine[], drinks: number, index: numb
     const withBottle = lines.map((line, i) => (i === index ? { ...line, optional: false, bottles: [bottle] } : line));
 
     return chooseBottles(withBottle, drinks) !== null;
+}
+
+/** What making the drink takes from the stock, for the API */
+export function getUsedBottles(lines: RecipeLine[], choice: Choice) {
+    const used = lines.flatMap((line, index) => {
+        const bottle = choice[index];
+
+        return bottle && bottle.bottleSizeMl !== null && bottle.volumeMl !== null
+            ? [{ recipe_ingredient_id: line.ingredientId, ingredient_id: bottle.ingredientId, bottle_size_ml: bottle.bottleSizeMl }]
+            : [];
+    });
+
+    // The API doesn't take the same ingredient of a recipe twice
+    return used.filter((bottle, index) => used.findIndex((other) => other.recipe_ingredient_id === bottle.recipe_ingredient_id) === index);
 }

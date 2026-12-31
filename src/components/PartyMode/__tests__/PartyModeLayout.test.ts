@@ -23,6 +23,7 @@ async function mountPage(path = "/party-mode") {
             { path: "/", name: "home", component: empty },
             { path: "/party-mode", name: "party-mode", component: PartyModeMenuView },
             { path: "/party-mode/cocktails", name: "party-mode.cocktails", component: empty },
+            { path: "/party-mode/cocktails/:id/making", name: "party-mode.making", component: empty },
             { path: "/party-mode/add-bottle", name: "party-mode.add-bottle", component: empty },
         ],
     });
@@ -86,6 +87,18 @@ test("goes back to the main menu after 3 minutes without a touch", async () => {
     vi.advanceTimersByTime(2 * 60_000);
     await flushPromises();
     expect(router.currentRoute.value.name).toBe("party-mode.cocktails");
+
+    vi.advanceTimersByTime(60_000);
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("party-mode");
+});
+
+test("waits longer while someone makes a drink", async () => {
+    await mountPage("/party-mode/cocktails/1/making");
+
+    vi.advanceTimersByTime(9 * 60_000);
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("party-mode.making");
 
     vi.advanceTimersByTime(60_000);
     await flushPromises();

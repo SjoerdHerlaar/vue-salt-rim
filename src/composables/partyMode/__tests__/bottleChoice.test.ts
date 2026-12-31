@@ -1,12 +1,12 @@
 import { expect, test } from "vitest";
-import { canChooseBottle, chooseBottles, getRecipeLines, type Bottle, type RecipeLine } from "../bottleChoice";
+import { canChooseBottle, chooseBottles, getRecipeLines, getUsedBottles, type Bottle, type RecipeLine } from "../bottleChoice";
 
 function bottle(ingredientId: number, volumeMl: number | null, totalMl: number | null): Bottle {
-    return { ingredientId, name: `Bottle ${ingredientId}`, amount: { amount: 1, units: "ml" }, volumeMl, totalMl };
+    return { ingredientId, name: `Bottle ${ingredientId}`, amount: { amount: 1, units: "ml" }, volumeMl, totalMl, bottleSizeMl: totalMl === null ? null : 700 };
 }
 
 function line(bottles: Bottle[], optional = false): RecipeLine {
-    return { name: "Line", note: null, optional, amount: { amount: 1, units: "ml" }, bottles };
+    return { ingredientId: 100 + (bottles[0]?.ingredientId ?? 0), name: "Line", note: null, optional, amount: { amount: 1, units: "ml" }, bottles };
 }
 
 function chosenIds(...args: Parameters<typeof chooseBottles>) {
@@ -92,5 +92,13 @@ test("finds the bottles on the shelf: the ingredient, variants and substitutes",
         [4, 30, null],
     ]);
     expect(second.bottles).toEqual([]);
+    // Starts with the open bottle
+    expect(first.bottles[1].bottleSizeMl).toBe(700);
     expect(chosenIds([second], 1)).toEqual([null]);
+});
+
+test("only sends bottles that something is taken from, and an ingredient of the recipe once", () => {
+    const lines = [line([bottle(1, 30, 700)]), line([bottle(2, 30, null)]), line([bottle(3, null, 700)]), line([bottle(4, 30, 10)], true), line([bottle(1, 20, 700)])];
+
+    expect(getUsedBottles(lines, chooseBottles(lines, 1)!)).toEqual([{ recipe_ingredient_id: 101, ingredient_id: 1, bottle_size_ml: 700 }]);
 });

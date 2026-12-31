@@ -2,13 +2,15 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
-import { micromark } from "micromark";
 import AppState from "@/AppState";
 import BarAssistantClient from "@/api/BarAssistantClient";
 import OverlayLoader from "@/components/OverlayLoader.vue";
 import PartyModeError from "@/components/PartyMode/PartyModeError.vue";
-import { canChooseBottle, chooseBottles, getRecipeLines, type Bottle, type Choice, type RecipeLine } from "@/composables/partyMode/bottleChoice";
+import { canChooseBottle, chooseBottles, getRecipeLines, getUsedBottles, type Bottle, type Choice, type RecipeLine } from "@/composables/partyMode/bottleChoice";
+import { toHtml } from "@/composables/partyMode/instructions";
+import type { MadeDrink } from "@/composables/partyMode/madeDrink";
 import { useTitle } from "@/composables/title";
+import { useSaltRimToast } from "@/composables/toast";
 import { unitHandler } from "@/composables/useUnits";
 import type { components } from "@/api/api";
 
@@ -20,12 +22,14 @@ const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const appState = new AppState();
+const toast = useSaltRimToast();
 const cocktail = ref<Cocktail | null>(null);
 const lines = ref<RecipeLine[]>([]);
 const drinks = ref(1);
 // The bottles that someone picked. The choice follows them as long as there is enough.
 const picked = ref<Choice>([]);
 const isLoading = ref(false);
+const isMaking = ref(false);
 const hasError = ref(false);
 
 const choice = computed(() => chooseBottles(lines.value, drinks.value, picked.value));
@@ -71,9 +75,41 @@ function printLeft(bottle: Bottle) {
     return bottle.totalMl === null ? "" : t("party-mode.bottle-left", { volume: unitHandler.print({ amount: bottle.totalMl, units: "ml" }, appState.defaultUnit) });
 }
 
-/** Without links, because those lead out of party mode */
-function toHtml(markdown?: string | null) {
-    return micromark(markdown ?? "").replace(/<\/?a\b[^>]*>/g, "");
+async function make() {
+    if (!cocktail.value || !choice.value || isMaking.value) {
+        return;
+    }
+
+    isMaking.value = true;
+    try {
+        const ingredients = getUsedBottles(lines.value, choice.value);
+        // Without tracked stock there is nothing to take
+        const change =
+            ingredients.length > 0
+                ? await BarAssistantClient.makeCocktail(appState.bar.id, { cocktail_id: cocktail.value.id, scale: drinks.value, require_enough_stock: true, ingredients })
+                : undefined;
+        const madeDrink: MadeDrink = {
+            changeId: change?.data?.id ?? null,
+            drinks: drinks.value,
+            // An optional ingredient without enough left is not part of this drink
+            ingredients: recipe.value
+                .filter((line) => !line.optional || line.chosen !== null)
+                .map((line) => ({ name: line.chosen?.name ?? line.name, amount: printAmount(line.chosen?.amount ?? line.amount), note: line.note })),
+        };
+        // Replaces this page, so that the back button doesn't lead to a second "I'm making this"
+        await router.replace({ name: "party-mode.making", params: { id: cocktail.value.id }, state: { madeDrink: { ...madeDrink } } });
+    } catch (e: any) {
+        // 404 is a bottle that was removed
+        if (e.status === 409 || e.status === 404) {
+            toast.error(t("party-mode.just-ran-out", { name: cocktail.value.name }), { duration: 6000 });
+            goBack();
+        } else {
+            console.error(e);
+            toast.error(t("party-mode.load-error"), { duration: 6000 });
+        }
+    } finally {
+        isMaking.value = false;
+    }
 }
 
 function goBack() {
@@ -137,6 +173,9 @@ function goBack() {
                     <h2 class="cocktail__heading">{{ t("garnish") }}</h2>
                     <div class="has-markdown" v-html="toHtml(cocktail.garnish)"></div>
                 </template>
+                <div class="make">
+                    <button type="button" class="button button--dark make__button" :disabled="choice === null || isMaking" @click="make">{{ t("party-mode.make") }}</button>
+                </div>
             </div>
         </template>
     </div>
@@ -285,6 +324,20 @@ function goBack() {
 .bottle:disabled {
     opacity: 0.5;
     cursor: default;
+}
+
+/* Always in view, also with a long recipe */
+.make {
+    position: sticky;
+    bottom: 0;
+    padding: var(--gap-size-3) 0;
+    background-color: var(--clr-body-bg);
+}
+
+.make__button {
+    width: 100%;
+    min-height: 72px;
+    font-size: 1.5rem;
 }
 
 @media (orientation: portrait) {
