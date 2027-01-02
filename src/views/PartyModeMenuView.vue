@@ -3,6 +3,7 @@ import { useI18n } from "vue-i18n";
 import { RouterLink } from "vue-router";
 import IconCocktail from "@/components/Icons/IconCocktail.vue";
 import IconIngredients from "@/components/Icons/IconIngredients.vue";
+import BottleAdded from "@/components/PartyMode/BottleAdded.vue";
 import { useTitle } from "@/composables/title";
 
 const { t } = useI18n();
@@ -11,19 +12,29 @@ useTitle(t("party-mode.title"));
 </script>
 
 <template>
-    <nav class="tiles">
-        <RouterLink class="tile" :to="{ name: 'party-mode.cocktails' }">
-            <IconCocktail aria-hidden="true" />
-            {{ t("party-mode.make-cocktail") }}
-        </RouterLink>
-        <RouterLink class="tile" :to="{ name: 'party-mode.add-bottle' }">
-            <IconIngredients aria-hidden="true" />
-            {{ t("party-mode.add-bottle") }}
-        </RouterLink>
-    </nav>
+    <div class="menu">
+        <BottleAdded />
+        <nav class="tiles">
+            <RouterLink class="tile" :to="{ name: 'party-mode.cocktails' }">
+                <IconCocktail aria-hidden="true" />
+                {{ t("party-mode.make-cocktail") }}
+            </RouterLink>
+            <RouterLink class="tile" :to="{ name: 'party-mode.add-bottle' }">
+                <IconIngredients aria-hidden="true" />
+                {{ t("party-mode.add-bottle") }}
+            </RouterLink>
+        </nav>
+    </div>
 </template>
 
 <style scoped>
+.menu {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--gap-size-3);
+}
+
 .tiles {
     display: grid;
     flex: 1;

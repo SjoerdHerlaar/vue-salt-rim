@@ -2864,6 +2864,8 @@ export interface components {
                 can_activate: boolean;
                 /** @example true */
                 can_deactivate: boolean;
+                /** @example true */
+                can_add_bottles: boolean;
             };
             /** @description Images associated with the bar */
             images?: components["schemas"]["Image"][];

@@ -556,9 +556,7 @@ async function submit() {
         }
 
         isLoading.value = false;
-        toast.open({
-            message: t("cocktail.create-success"),
-        });
+        toast.default(t("cocktail.create-success"));
 
         router.push({ name: "cocktails.show", params: { id: slug } });
     }

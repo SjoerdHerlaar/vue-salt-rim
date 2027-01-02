@@ -1,3 +1,4 @@
+import { matchesSearch, simplify } from "@/composables/partyMode/text";
 import type { components } from "@/api/api";
 
 type Cocktail = components["schemas"]["Cocktail"];
@@ -18,13 +19,6 @@ const SPIRITS: Record<string, RegExp> = {
 
 export type CocktailFilter = keyof typeof SPIRITS | "alcohol-free";
 
-function simplify(text: string) {
-    return text
-        .normalize("NFD")
-        .replace(/\p{Diacritic}/gu, "")
-        .toLowerCase();
-}
-
 function getFilters(cocktail: Cocktail): CocktailFilter[] {
     const names = (cocktail.ingredients ?? []).map((line) => simplify(line.ingredient.name));
     const spirits = Object.keys(SPIRITS).filter((spirit) => names.some((name) => SPIRITS[spirit].test(name)));
@@ -42,11 +36,9 @@ export function findUsefulFilters(cocktails: Cocktail[]): CocktailFilter[] {
 
 /** Search in the names of the cocktails and their ingredients */
 export function filterCocktails(cocktails: Cocktail[], search: string, filter: string | null): Cocktail[] {
-    const words = simplify(search).split(/\s+/).filter(Boolean);
-
     return cocktails.filter((cocktail) => {
-        const text = simplify([cocktail.name, ...(cocktail.ingredients ?? []).map((line) => line.ingredient.name)].join(" "));
+        const text = [cocktail.name, ...(cocktail.ingredients ?? []).map((line) => line.ingredient.name)].join(" ");
 
-        return words.every((word) => text.includes(word)) && (filter === null || getFilters(cocktail).includes(filter));
+        return matchesSearch(text, search) && (filter === null || getFilters(cocktail).includes(filter));
     });
 }
