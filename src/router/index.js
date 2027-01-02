@@ -324,7 +324,7 @@ const router = createRouter({
                 {
                     path: "add-bottle",
                     name: "party-mode.add-bottle",
-                    component: () => import("../views/PartyModeComingSoonView.vue"),
+                    component: () => import("../views/PartyModeAddBottleView.vue"),
                 },
             ],
         },
